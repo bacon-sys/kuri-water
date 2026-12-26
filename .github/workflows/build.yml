@@ -50,6 +50,6 @@ jobs:
       - name: 測試沒過就停
         run: grep -q "✗" shots/log.txt && { cat shots/log.txt; exit 1; } || grep "通過" shots/log.txt
       - name: 放上下載頁
-        if: env.KURI_KEY != ''
+        if: env.KURI_KEY != '' && !contains(github.event.head_commit.message, '[test]')
         env: { GH_TOKEN: "${{ github.token }}" }
         run: gh release create "v1.${{ github.run_number }}" android/out/kuri-water.apk --title "栗子喝水 1.${{ github.run_number }}" --notes "手機打開這頁，下載 kuri-water.apk，點開安裝。直接蓋過舊版，紀錄會留著。"

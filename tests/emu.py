@@ -64,7 +64,7 @@ def style(t, n):
 T('換成跟著時間', style('^跟著時間$', '12-time') and state().get('look', {}).get('widget') == 'time', state().get('look'))
 for h, m, n in [(12, 0, 'day'), (17, 0, 'dusk'), (20, 0, 'night')]: setclock(dt.datetime(2026, 12, 28, h, m)); sh('am start -W -n t.host/.Main'); time.sleep(3); shot('12-w-' + n)
 setclock(dt.datetime(2026, 12, 29, 6, 30)); time.sleep(3); shot('12-w-dawn')
-T('換成卡片', style('^卡片$', '12-card')); sh('am start -W -n t.host/.Main'); time.sleep(3); shot('12-w-card'); T('換回透明', style('^透明$', '12-clear')); T('選深色字', tap('^深色字$')); sh('am start -W -n t.host/.Main'); time.sleep(3); shot('12-w-dark')
+T('換成卡片', style('^卡片$', '12-card')); sh('am start -W -n t.host/.Main'); time.sleep(3); shot('12-w-card'); T('換回透明', style('^透明$', '12-clear')); sh('input swipe 500 1500 500 900 300'); time.sleep(1); T('選深色字', tap('^深色字$') and state().get('look', {}).get('ink') == 'dark', state().get('look')); shot('12-dark-set'); sh('am start -W -n t.host/.Main'); time.sleep(3); shot('12-w-dark')
 setclock(dt.datetime(2026, 12, 28, 11, 5)); sh(f'am start -W -n {P}/.MainActivity'); time.sleep(3); tap('^今天$')
 # 自己新增飲料
 tap('編輯'); T('選單裡有自己新增', tap('自己新增')); shot('12-new'); T('空名稱擋下', tap('^儲存$') and find('請填飲料名稱', 3)); tap('例如|^名稱$'); sh('input text Soy'); sh('input keyevent 4'); time.sleep(1); tap('手搖杯'); shot('12-new2')
