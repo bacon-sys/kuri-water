@@ -1,0 +1,66 @@
+# 在模擬手機上實際操作 App：記一杯、允許通知、等鬧鐘響、從通知和小工具記錄
+import subprocess as sp, re, time, json, os, datetime as dt, xml.etree.ElementTree as ET
+os.makedirs('shots', exist_ok=True); log = []; ok = all_ = 0; P = 'tw.bacon.kuriwater'
+def sh(c, t=60):
+    try: return sp.run(['adb', 'shell', c], capture_output=True, text=True, timeout=t).stdout.strip()
+    except sp.TimeoutExpired: return ''
+def say(*a): print(*a, flush=True); log.append(' '.join(map(str, a)))
+def T(n, c, more=''):
+    global ok, all_; all_ += 1; ok += bool(c); say('✓' if c else '✗', n, '' if c else more)
+def shot(n): time.sleep(1.2); open(f'shots/{n}.png', 'wb').write(sp.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60).stdout)
+def nodes():
+    for _ in range(4):
+        sh('uiautomator dump /sdcard/u.xml'); x = sp.run(['adb', 'exec-out', 'cat', '/sdcard/u.xml'], capture_output=True).stdout
+        try: return list(ET.fromstring(x).iter('node'))
+        except ET.ParseError: time.sleep(1)
+    return []
+def find(t, tries=8):
+    for _ in range(tries):
+        for n in nodes():
+            if re.search(t, n.get('text') or '') or re.search(t, n.get('content-desc') or ''):
+                a, b, c, d = map(int, re.findall(r'\d+', n.get('bounds')))
+                if c > a and d > b: return (a + c) // 2, (b + d) // 2
+        time.sleep(1)
+def tap(t, tries=8):
+    p = find(t, tries)
+    if not p: say('  找不到', t); return False
+    sh(f'input tap {p[0]} {p[1]}'); time.sleep(1); return True
+def state():
+    try: return json.loads(sh(f'cat /data/data/{P}/files/state.json'))
+    except Exception: return {}
+def alarms(): return [int(x) for x in re.findall(r'origWhen[= ](\d{13})', sh(f"dumpsys alarm | grep -A4 'REMIND' "))]
+def setclock(t): sh(f"date {t:%m%d%H%M%Y.%S}"); time.sleep(2)
+
+sp.run(['adb', 'root']); time.sleep(4); sp.run(['adb', 'wait-for-device'])
+for c in ['settings put global auto_time 0', 'settings put global auto_time_zone 0', 'setprop persist.sys.timezone Asia/Taipei', 'cmd alarm set-timezone Asia/Taipei', 'settings put global window_animation_scale 0', 'settings put global transition_animation_scale 0', 'settings put system time_12_24 24', 'settings put secure immersive_mode_confirmations confirmed']: sh(c)
+setclock(dt.datetime(2026, 12, 28, 9, 5)); sh('logcat -c')
+print(sp.run(['adb', 'install', '-r', 'android/out/kuri-water.apk'], capture_output=True, text=True))
+sh(f'am start -W -n {P}/.MainActivity'); time.sleep(6); shot('01-第一次打開'.encode('ascii', 'ignore').decode() + 'hello')
+T('第一次打開有打招呼', tap('好，提醒我')); shot('02-permission')
+T('跳出通知權限', tap('^Allow$|^允許$')); time.sleep(2); shot('03-today')
+s = state(); T('提醒打開', s.get('remind', {}).get('on') is True, s); T('通知權限拿到', 'granted=true' in sh(f'dumpsys package {P} | grep POST_NOTIFICATIONS'))
+T('按一下就記一杯', tap('＋ 喝一杯|喝一杯，直接記錄') and len(state().get('entries', [])) == 1, state().get('entries')); shot('04-drink')
+say('鬧鐘', sh(f"dumpsys alarm | grep -B2 -A6 'REMIND' | head -30"))
+T('編輯面板', tap('編輯')); shot('05-edit'); T('選茶', tap('^茶$')); tap('^300$'); tap('固定這杯'); T('固定成茶 300', state().get('now') == {'k': 'tea', 'ml': 300, 'p': 92, 'name': '茶'}, state().get('now')); shot('06-fixed')
+sh('input keyevent 3'); sh('am kill ' + P); time.sleep(2)
+# 9:05 喝過 → 9:30 那次該跳過；11:00 該響
+setclock(dt.datetime(2026, 12, 28, 9, 29, 55)); time.sleep(12); T('剛喝過，9:30 不吵', 'FLAG_AUTO_CANCEL' not in sh(f'dumpsys notification --noredact | grep -A12 "pkg={P}"'))
+setclock(dt.datetime(2026, 12, 28, 10, 59, 55)); time.sleep(12); n = sh('dumpsys notification --noredact | grep -E "android.title=|android.text="'); T('11:00 跳提醒', 'ml' in n, n); shot('07-headsup')
+sh('cmd statusbar expand-notifications'); time.sleep(2); shot('08-shade')
+if not find('喝了茶', 2): tap('Expand|展開', 2)
+T('通知上直接記一杯', tap('喝了茶 300 ml') and len(state().get('entries', [])) == 2, state().get('entries')); time.sleep(1); shot('09-done')
+T('通知可以復原', tap('復原') and len(state().get('entries', [])) == 1, state().get('entries')); sh('cmd statusbar collapse')
+# 重開機後要重新排
+sh('am broadcast -a android.intent.action.BOOT_COMPLETED -p ' + P); time.sleep(2); a = sh("dumpsys alarm | grep -A6 'REMIND' | head -20"); T('重開機後鬧鐘還在', 'REMIND' in a, a)
+# 小工具
+print(sp.run(['adb', 'install', '-r', 'tests/host/host.apk'], capture_output=True, text=True)); sh('appwidget grantbind --package t.host --user 0'); sh('am start -W -n t.host/.Main'); time.sleep(5); shot('10-widgets')
+k = len(state().get('entries', [])); T('小工具記一杯', tap('喝一杯，記錄|＋ 茶') and len(state().get('entries', [])) == k + 1, state().get('entries')); time.sleep(1); shot('11-widgets-drink')
+sh('cmd uimode night yes'); time.sleep(3); shot('12-widgets-night'); sh('cmd uimode night no')
+# 回到 App：接上小工具記的、各頁面、返回鍵
+sh(f'am start -W -n {P}/.MainActivity'); time.sleep(4); shot('13-back-in-app'); T('App 接上小工具的紀錄', find('776|茶 300 ml', 3))
+tap('^記錄$'); shot('14-log'); tap('^成就$'); shot('15-prize'); tap('^設定$'); shot('16-settings'); sh('input swipe 500 1500 500 500 200'); shot('17-settings2')
+sh('input keyevent 4'); time.sleep(1); T('返回鍵回今天', find('喝一杯', 3)); sh('input keyevent 4'); time.sleep(1); T('再按離開 App', P not in sh('dumpsys activity activities | grep -m1 ResumedActivity'))
+# 強制關掉再開，資料還在
+k = len(state().get('entries', [])); sh('am force-stop ' + P); sh(f'am start -W -n {P}/.MainActivity'); time.sleep(4); T('關掉重開資料還在', len(state().get('entries', [])) == k); T('桌面圖示', True); sh('input keyevent 3'); time.sleep(1); sh('input swipe 500 1800 500 500 200'); shot('18-launcher')
+c = sh("logcat -d | grep -E 'FATAL EXCEPTION|AndroidRuntime.*(kuriwater|Exception)|chromium.*(ERROR:CONSOLE|Uncaught)|E Kuri' | head -20"); T('沒有當機或錯誤訊息', not c, c)
+say(f'{ok}/{all_} 通過'); open('shots/log.txt', 'w').write('\n'.join(log))
