@@ -30,12 +30,13 @@ public class Widget extends AppWidgetProvider {
             v.put(new SizeF(100, 40), fill(c, R.layout.w_mini));
             v.put(new SizeF(230, 40), fill(c, R.layout.w_row));
             v.put(new SizeF(100, 130), fill(c, R.layout.w_small));
-            v.put(new SizeF(230, 110), fill(c, R.layout.w_wide));
+            v.put(new SizeF(230, 115), fill(c, R.layout.w_mid));
+            v.put(new SizeF(230, 155), fill(c, R.layout.w_wide));
             return new RemoteViews(v);
         }
         Bundle o = m.getAppWidgetOptions(id);
         int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250), h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110);
-        return fill(c, w >= 230 ? (h >= 110 ? R.layout.w_wide : R.layout.w_row) : h >= 130 ? R.layout.w_small : R.layout.w_mini);
+        return fill(c, w >= 230 ? (h >= 155 ? R.layout.w_wide : h >= 115 ? R.layout.w_mid : R.layout.w_row) : h >= 130 ? R.layout.w_small : R.layout.w_mini);
     }
 
     private static RemoteViews fill(Context c, int layout) {

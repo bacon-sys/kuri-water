@@ -32,10 +32,10 @@ def alarms(): return [int(x) for x in re.findall(r'origWhen[= ](\d{13})', sh(f"d
 def setclock(t): sh(f"date {t:%m%d%H%M%Y.%S}"); time.sleep(2)
 
 sp.run(['adb', 'root']); time.sleep(4); sp.run(['adb', 'wait-for-device'])
-for c in ['settings put global auto_time 0', 'settings put global auto_time_zone 0', 'setprop persist.sys.timezone Asia/Taipei', 'cmd alarm set-timezone Asia/Taipei', 'settings put global window_animation_scale 0', 'settings put global transition_animation_scale 0', 'settings put system time_12_24 24', 'settings put secure immersive_mode_confirmations confirmed']: sh(c)
-setclock(dt.datetime(2026, 12, 28, 9, 5)); sh('logcat -c')
+for c in ['settings put global auto_time 0', 'settings put global hide_error_dialogs 1', 'settings put global window_animation_scale 0', 'settings put global transition_animation_scale 0', 'settings put system time_12_24 24', 'settings put secure immersive_mode_confirmations confirmed']: sh(c)
+time.sleep(20); setclock(dt.datetime(2026, 12, 28, 9, 5)); sh('am force-stop com.google.android.apps.nexuslauncher'); sh('logcat -c')
 print(sp.run(['adb', 'install', '-r', 'android/out/kuri-water.apk'], capture_output=True, text=True))
-sh(f'am start -W -n {P}/.MainActivity'); time.sleep(6); shot('01-第一次打開'.encode('ascii', 'ignore').decode() + 'hello')
+sh(f'am start -W -n {P}/.MainActivity'); time.sleep(6); shot('01-hello')
 T('第一次打開有打招呼', tap('好，提醒我')); shot('02-permission')
 T('跳出通知權限', tap('^Allow$|^允許$')); time.sleep(2); shot('03-today')
 s = state(); T('提醒打開', s.get('remind', {}).get('on') is True, s); T('通知權限拿到', 'granted=true' in sh(f'dumpsys package {P} | grep POST_NOTIFICATIONS'))

@@ -27,7 +27,7 @@ const wear = () => s.look.wear ? { [s.look.wear]: true } : {};
 const idleSay = () => {
   const k = today(), ml = C.totalOn(s, k), g = C.goalOn(s, k), r = ml / g, h = new Date().getHours();
   if (r >= 1) return ['今天達標了，瓜子收好了', '喝夠了，舒舒服服'][h % 2]; if (!ml) return h < 11 ? '早安，先來一杯吧' : '第一杯，等你一起';
-  if (r >= .75) return `快到了，再 ${fmt(g - ml)} ml`; if (r >= .5) return '超過一半了，很順'; return ['慢慢喝就好', '水瓶在這裡，隨時都行', '口渴前先喝一口'][h % 3];
+  if (r >= .75) return `快到了，再 ${fmt(g - ml)} ml`; if (r >= .5) return '超過一半了，很順'; return ['慢慢喝就好', '水瓶在這裡，隨時都行', '還沒渴就先喝一點'][h % 3];
 };
 const petState = async () => {
   if (mood) { const m = mood, d = { seeds: 0, pose: 0, ...wear(), ...m.d }; if (m.drink) { const im = await Icons.image(m.drink); if (im) { d.hold = [im, 52, 61, m.drink.id + m.drink.c]; } if (m.drink && s.look.wear === 'shades' && d.face) delete d.shades; } return [d, m.say, m.sip]; }
