@@ -2,7 +2,7 @@
 # 不用 Gradle，直接用 Android SDK 的工具打包。用法：build.sh 版本號 輸出檔
 set -euo pipefail
 cd "$(dirname "$0")"; CODE=${1:-1}; OUT=$(realpath -m "${2:-out/kuri-water.apk}"); W=out/work
-BT=$(ls -d "$ANDROID_HOME"/build-tools/[0-9]* | grep -v -- - | sort -V | tail -1); JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | grep -E '^[0-9.]+$' | sort -V | tail -1)"; JAR="$ANDROID_HOME/platforms/android-35/android.jar"
 rm -rf out; mkdir -p $W/assets/web $W/gen $W/cls $W/dex; cp ../web/* $W/assets/web/
 "$BT/aapt2" compile --dir res -o $W/res.zip
 "$BT/aapt2" link -o $W/base.apk -I "$JAR" --manifest AndroidManifest.xml -A $W/assets --java $W/gen --min-sdk-version 26 --target-sdk-version 34 --version-code "$CODE" --version-name "1.$CODE" --auto-add-overlay $W/res.zip
