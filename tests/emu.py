@@ -55,16 +55,22 @@ sh('am broadcast -a android.intent.action.BOOT_COMPLETED -p ' + P); time.sleep(2
 # 小工具
 print(sp.run(['adb', 'install', '-r', 'tests/host/host.apk'], capture_output=True, text=True)); sh('appwidget grantbind --package t.host --user 0'); sh('am start -W -n t.host/.Main'); time.sleep(5); shot('10-widgets')
 k = len(state().get('entries', [])); T('小工具記一杯', tap('喝一杯，記錄|＋ 茶') and len(state().get('entries', [])) == k + 1, state().get('entries')); time.sleep(1); shot('11-widgets-drink')
-def style(t, n):
-    sh(f'am start -W -n {P}/.MainActivity'); time.sleep(3); tap('^設定$')
-    for _ in range(9):
-        if find(t, 1): break
-        sh('input swipe 500 1600 500 700 300'); time.sleep(.6)
-    r = tap(t); shot(n + '-set'); return r
-T('換成跟著時間', style('^跟著時間$', '12-time') and state().get('look', {}).get('widget') == 'time', state().get('look'))
-for h, m, n in [(12, 0, 'day'), (17, 0, 'dusk'), (20, 0, 'night')]: setclock(dt.datetime(2026, 12, 28, h, m)); sh('am start -W -n t.host/.Main'); time.sleep(3); shot('12-w-' + n)
+def style(key, val, t, n):
+    # 捲到分頁列上方看得到的地方才按，按完核對存檔
+    sh(f'am start -W -n {P}/.MainActivity'); time.sleep(3)
+    if not find('^主畫面小工具$', 1): tap('^設定$')
+    for _ in range(14):
+        p = find(t, 1)
+        if p and 350 < p[1] < 1900: sh(f'input tap {p[0]} {p[1]}'); time.sleep(1.5); break
+        sh('input swipe 500 1500 500 950 400'); time.sleep(.8)
+    shot(n); return state().get('look', {}).get(key) == val
+def widgets(n): sh('am start -W -n t.host/.Main'); time.sleep(3); shot(n)
+T('換成跟著時間', style('widget', 'time', '^跟著時間$', '12-time-set'), state().get('look'))
+for h, m, n in [(12, 0, 'day'), (17, 0, 'dusk'), (20, 0, 'night')]: setclock(dt.datetime(2026, 12, 28, h, m)); widgets('12-w-' + n)
 setclock(dt.datetime(2026, 12, 29, 6, 30)); time.sleep(3); shot('12-w-dawn')
-T('換成卡片', style('^卡片$', '12-card')); sh('am start -W -n t.host/.Main'); time.sleep(3); shot('12-w-card'); T('換回透明', style('^透明$', '12-clear')); sh('input swipe 500 1500 500 900 300'); time.sleep(1); T('選深色字', tap('^深色字$') and state().get('look', {}).get('ink') == 'dark', state().get('look')); shot('12-dark-set'); sh('am start -W -n t.host/.Main'); time.sleep(3); shot('12-w-dark')
+T('換成卡片', style('widget', 'card', '^卡片$', '12-card-set'), state().get('look')); widgets('12-w-card')
+T('換回透明', style('widget', 'clear', '^透明$', '12-clear-set'), state().get('look')); widgets('12-w-clear')
+T('透明加深色字', style('ink', 'dark', '^深色字$', '12-dark-set'), state().get('look')); widgets('12-w-dark')
 setclock(dt.datetime(2026, 12, 28, 11, 5)); sh(f'am start -W -n {P}/.MainActivity'); time.sleep(3); tap('^今天$')
 # 自己新增飲料
 tap('編輯'); T('選單裡有自己新增', tap('自己新增')); shot('12-new'); T('空名稱擋下', tap('^儲存$') and find('請填飲料名稱', 3)); tap('例如|^名稱$'); sh('input text Soy'); sh('input keyevent 4'); time.sleep(1); tap('手搖杯'); shot('12-new2')
