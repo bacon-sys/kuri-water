@@ -61,6 +61,6 @@ sh(f'am start -W -n {P}/.MainActivity'); time.sleep(4); shot('13-back-in-app'); 
 tap('^記錄$'); shot('14-log'); tap('^成就$'); shot('15-prize'); tap('^設定$'); shot('16-settings'); sh('input swipe 500 1500 500 500 200'); shot('17-settings2')
 sh('input keyevent 4'); time.sleep(1); T('返回鍵回今天', find('喝一杯', 3)); sh('input keyevent 4'); time.sleep(1); T('再按離開 App', P not in sh('dumpsys activity activities | grep -m1 ResumedActivity'))
 # 強制關掉再開，資料還在
-k = len(state().get('entries', [])); sh('am force-stop ' + P); sh(f'am start -W -n {P}/.MainActivity'); time.sleep(4); T('關掉重開資料還在', len(state().get('entries', [])) == k); T('桌面圖示', True); sh('input keyevent 3'); time.sleep(1); sh('input swipe 500 1800 500 500 200'); shot('18-launcher')
+k = len(state().get('entries', [])); sh('am force-stop ' + P); sh(f'am start -W -n {P}/.MainActivity'); time.sleep(4); T('關掉重開資料還在', len(state().get('entries', [])) == k); sh('input keyevent 3'); time.sleep(1); sh('input swipe 500 1800 500 500 200'); shot('18-launcher')
 c = sh("logcat -d | grep -E 'Process: tw.bacon|ANR in tw.bacon|chromium.*(ERROR:CONSOLE|Uncaught)|E Kuri' | head -20"); T('沒有當機或錯誤訊息', not c, c); c = sh('logcat -b crash -d | grep -i bacon | head'); T('當機紀錄是空的', not c, c); open('shots/events.txt', 'w').write(sh("logcat -b events -d | grep -E 'wm_|am_' | grep -iE 'bacon|launcher|crash|anr' | cut -c1-200 | head -150"))
 say(f'{ok}/{all_} 通過'); open('shots/log.txt', 'w').write('\n'.join(log))
