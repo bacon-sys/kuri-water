@@ -33,7 +33,7 @@ def setclock(t): sh(f"date {t:%m%d%H%M%Y.%S}"); time.sleep(2)
 
 sp.run(['adb', 'root']); time.sleep(4); sp.run(['adb', 'wait-for-device'])
 for c in ['settings put global auto_time 0', 'settings put global hide_error_dialogs 1', 'settings put global window_animation_scale 0', 'settings put global transition_animation_scale 0', 'settings put system time_12_24 24', 'settings put secure immersive_mode_confirmations confirmed']: sh(c)
-time.sleep(20); setclock(dt.datetime(2026, 12, 28, 9, 5)); sh('logcat -G 16M'); sh('logcat -b all -c')
+time.sleep(90); setclock(dt.datetime(2026, 12, 28, 9, 5));  # 剛開機時 Google Play 服務會重啟，連帶關掉用到 WebView 的 App，等它安定 sh('logcat -G 16M'); sh('logcat -b all -c')
 print(sp.run(['adb', 'install', '-r', 'android/out/kuri-water.apk'], capture_output=True, text=True))
 sh(f'am start -W -n {P}/.MainActivity'); time.sleep(6); shot('01-hello')
 T('第一次打開有打招呼', tap('好，提醒我')); shot('02-permission')
