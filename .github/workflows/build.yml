@@ -44,7 +44,7 @@ jobs:
       - name: 留下畫面
         if: always()
         run: |
-          mkdir -p shots; touch shots/log.txt; cp android/out/kuri-water.apk shots/ 2>/dev/null || true; cd shots; git init -q -b ci-shots; git add -A
+          mkdir -p shots; touch shots/log.txt; cp android/out/kuri-water.apk shots/ 2>/dev/null || true; cp $ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar shots/ 2>/dev/null || true; cd shots; git init -q -b ci-shots; git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "測試畫面 ${{ github.run_number }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-shots
       - name: 測試沒過就停

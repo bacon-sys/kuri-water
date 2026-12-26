@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
     private static WeakReference<MainActivity> now = new WeakReference<>(null);
     private WebView web;
     private String backup;
+    private boolean front;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -64,11 +65,11 @@ public class MainActivity extends Activity {
     }
 
     private void js(String code) { runOnUiThread(() -> { if (web != null) web.evaluateJavascript(code, null); }); }
-    /** 通知或小工具記了一杯，而 App 剛好開著。 */
-    static void changed() { MainActivity a = now.get(); if (a != null) a.js("window.kuriReload&&kuriReload()"); }
+    /** 通知或小工具記了一杯，而 App 正在畫面上；在背景的話，回來時 onResume 會接上。 */
+    static void changed() { MainActivity a = now.get(); if (a != null && a.front) a.js("window.kuriReload&&kuriReload()"); }
 
-    @Override protected void onResume() { super.onResume(); web.onResume(); js("window.kuriReload&&kuriReload()"); }
-    @Override protected void onPause() { web.onPause(); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); front = true; web.onResume(); js("window.kuriReload&&kuriReload()"); }
+    @Override protected void onPause() { front = false; web.onPause(); super.onPause(); }
     @Override protected void onDestroy() { if (now.get() == this) now = new WeakReference<>(null); WebView w = web; web = null; w.destroy(); super.onDestroy(); }
     @Override public void onBackPressed() { web.evaluateJavascript("window.kuriBack?kuriBack():false", r -> { if (!"true".equals(r)) moveTaskToBack(true); }); }
 
@@ -100,7 +101,7 @@ public class MainActivity extends Activity {
     /** 網頁那邊叫得到的手機功能。 */
     private final class Bridge {
         @JavascriptInterface public String load() { return Store.text(MainActivity.this); }
-        @JavascriptInterface public void save(String t) { if (!Store.save(MainActivity.this, t)) throw new IllegalStateException("save"); runOnUiThread(() -> { Events.cancel(MainActivity.this); Events.refresh(MainActivity.this); }); }
+        @JavascriptInterface public void save(String t) { if (!Store.save(MainActivity.this, t)) throw new IllegalStateException("save"); runOnUiThread(() -> { if (front) Events.cancel(MainActivity.this); Events.refresh(MainActivity.this); }); }
         @JavascriptInterface public boolean canNotify() { return notifyOn(); }
         @JavascriptInterface public void askNotify() {
             runOnUiThread(() -> {
