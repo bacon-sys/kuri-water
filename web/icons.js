@@ -18,8 +18,15 @@
     spirit: `<path d="M6 18h36l-3 32a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3z" fill="#E6E9E8"/><path d="M7.600 31h32.800l-1.800 19a2 2 0 0 1-2 2H11.400a2 2 0 0 1-2-2z" fill="#C98631"/><rect x="13" y="24" width="12" height="12" rx="2" fill="#F6E5C4" transform="rotate(-12 19 30)"/><rect x="25" y="28" width="10" height="10" rx="2" fill="#F2D9AC" transform="rotate(14 30 33)"/>`,
   };
   const mug = c => `<path d="M36 24h4a6 6 0 0 1 0 14h-5" fill="none" stroke="${c}" stroke-width="4"/><path d="M6 14h32v34a5 5 0 0 1-5 5H11a5 5 0 0 1-5-5z" fill="${c}"/><path d="M6 14h32v7H6z" fill="#FFF7E8" opacity=".65"/>`;
-  const svg = d => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 56" width="96" height="112" aria-hidden="true">${ART[d.id] ?? mug(/^#[0-9a-f]{6}$/i.test(d.c) ? d.c : '#8E8583')}</svg>`;
+  // 自己新增的飲料：五種容器，顏色自己選
+  const SHAPE = {
+    mug, glass: c => `<path d="M8 6h32l-4 44a3 3 0 0 1-3 3H15a3 3 0 0 1-3-3z" fill="#E6EDEA"/><path d="M9.400 18q7-4 14.600 0t14.600 0l-2.800 31a2 2 0 0 1-2 2H14.200a2 2 0 0 1-2-2z" fill="${c}"/><path d="M14 25l1.500 18" stroke="#FFF7E8" stroke-width="3" stroke-linecap="round" opacity=".6"/>`,
+    togo: c => `<path d="M30 4l-3 14" stroke="${c}" stroke-width="4" stroke-linecap="round"/><path d="M10 18h28l-3 32a3 3 0 0 1-3 3H16a3 3 0 0 1-3-3z" fill="${c}"/><path d="M8 13h32v6H8z" fill="#FFF7E8"/><path d="M8 13h32v6H8z" fill="${c}" opacity=".35"/><path d="M12 28h24l-1 12H13z" fill="#FFF7E8" opacity=".75"/>`,
+    bottle: c => `<rect x="18" y="2" width="12" height="7" rx="2" fill="#5B4636"/><path d="M19 9h10v6q8 5 8 13v22a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3V28q0-8 8-13z" fill="${c}"/><path d="M11 30h26v13H11z" fill="#FFF7E8" opacity=".8"/>`,
+    bowl: c => st(20, 18) + `<ellipse cx="24" cy="25" rx="20" ry="6" fill="${c}" opacity=".55"/><path d="M4 25a20 6 0 0 0 40 0c0 14-7 22-13 23H17C11 47 4 39 4 25z" fill="${c}"/><path d="M16 48h16v4H16z" fill="${c}"/>`,
+  };
+  const svg = d => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 56" width="96" height="112" aria-hidden="true">${ART[d.id] ?? (SHAPE[d.v] ?? mug)(/^#[0-9a-f]{6}$/i.test(d.c) ? d.c : '#8E8583')}</svg>`;
   const imgs = new Map();
-  const image = d => { const k = d.id + d.c; if (!imgs.has(k)) imgs.set(k, new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg(d)); })); return imgs.get(k); };
+  const image = d => { const k = d.id + d.c + d.v; if (!imgs.has(k)) imgs.set(k, new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg(d)); })); return imgs.get(k); };
   self.Icons = { svg, image };
 })();

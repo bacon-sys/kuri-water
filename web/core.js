@@ -12,7 +12,7 @@
     { id: 'wine', name: '葡萄酒', p: 86, c: '#93304A' }, { id: 'spirit', name: '烈酒', p: 65, c: '#B9762B' },
   ];
   const fresh = () => ({ v: 1, entries: [], goals: [{ d: '2000-01-01', ml: 2000 }], cups: [100, 200, 250, 300, 500], preset: { k: 'water', ml: 500 }, pct: {}, hidden: [], custom: [],
-    remind: { on: false, from: '08:00', to: '21:00', every: 90, days: [1, 2, 3, 4, 5, 6, 0], stop: true }, look: { wear: '', decor: '', theme: 'auto' }, seen: [], started: false });
+    remind: { on: false, from: '08:00', to: '21:00', every: 90, days: [1, 2, 3, 4, 5, 6, 0], stop: true }, look: { wear: '', decor: '', theme: 'auto', widget: 'clear', ink: 'auto' }, seen: [], started: false });
 
   const two = n => String(n).padStart(2, '0');
   const keyOf = t => { const d = new Date(t); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
@@ -97,7 +97,7 @@
     const s = fresh(); if (!o || typeof o !== 'object') return s;
     const num = (v, a, b) => typeof v === 'number' && Number.isFinite(v) && v >= a && v <= b;
     const isDay = v => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v), isTime = v => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
-    if (Array.isArray(o.custom)) s.custom = o.custom.filter(d => d && /^my\d+$/.test(d.id) && typeof d.name === 'string' && num(d.p, 0, 100)).map(d => ({ id: d.id, name: d.name.slice(0, 12), p: d.p, c: /^#[0-9a-f]{6}$/i.test(d.c) ? d.c : '#8E8583' }));
+    if (Array.isArray(o.custom)) s.custom = o.custom.filter(d => d && /^my\d+$/.test(d.id) && typeof d.name === 'string' && num(d.p, 0, 100)).map(d => ({ id: d.id, name: d.name.slice(0, 12), p: d.p, c: /^#[0-9a-f]{6}$/i.test(d.c) ? d.c : '#8E8583', v: ['mug', 'glass', 'togo', 'bottle', 'bowl'].includes(d.v) ? d.v : 'mug' }));
     const ids = new Set([...DRINKS, ...s.custom].map(d => d.id)), used = new Set();
     if (Array.isArray(o.entries)) s.entries = o.entries.filter(e => e && num(e.t, 0, 9e12) && num(e.ml, 1, 5000) && num(e.p, 0, 100) && typeof e.k === 'string').map(e => { let id = String(e.id ?? ''); if (!/^[\w-]{1,40}$/.test(id) || used.has(id)) id = 'x' + used.size; used.add(id); return { id, t: e.t, k: /^\w{1,20}$/.test(e.k) ? e.k : 'other', ml: Math.round(e.ml), p: e.p }; }).sort((a, b) => a.t - b.t);
     if (Array.isArray(o.goals)) { const g = o.goals.filter(g => g && isDay(g.d) && num(g.ml, 200, 6000)); if (g.length) s.goals = g.sort((a, b) => a.d < b.d ? -1 : 1).map(g => ({ d: g.d, ml: g.ml })); }
@@ -107,7 +107,7 @@
     if (o.preset && ids.has(o.preset.k) && num(o.preset.ml, 10, 3000)) s.preset = { k: o.preset.k, ml: Math.round(o.preset.ml) };
     const r = o.remind ?? {}; for (const k of ['on', 'stop']) if (typeof r[k] === 'boolean') s.remind[k] = r[k]; for (const k of ['from', 'to']) if (isTime(r[k])) s.remind[k] = r[k];
     if (num(r.every, 15, 480)) s.remind.every = r.every; if (Array.isArray(r.days)) s.remind.days = [...new Set(r.days.filter(d => Number.isInteger(d) && d >= 0 && d < 7))];
-    const l = o.look ?? {}, has = (k, v) => REWARDS.some(x => x.kind === k && x.id === v); if (has('wear', l.wear)) s.look.wear = l.wear; if (has('decor', l.decor)) s.look.decor = l.decor; if (['auto', 'day', 'night'].includes(l.theme)) s.look.theme = l.theme;
+    const l = o.look ?? {}, has = (k, v) => REWARDS.some(x => x.kind === k && x.id === v); if (has('wear', l.wear)) s.look.wear = l.wear; if (has('decor', l.decor)) s.look.decor = l.decor; if (['auto', 'day', 'night'].includes(l.theme)) s.look.theme = l.theme; if (['clear', 'time', 'card'].includes(l.widget)) s.look.widget = l.widget; if (['auto', 'white', 'dark'].includes(l.ink)) s.look.ink = l.ink;
     if (Array.isArray(o.seen)) s.seen = o.seen.filter(x => typeof x === 'string').slice(0, 200); s.started = !!o.started; return s;
   };
 
@@ -117,7 +117,7 @@
     const plan = [[7.6, 'water', 300], [8.8, 'coffee', 250], [10.3, 'water', 300], [12.4, 'soup', 250], [14.2, 'tea', 300], [15.8, 'water', 500], [17.4, 'tea', 200], [19.6, 'water', 300], [21.2, 'milk', 200]];
     for (let i = 75; i >= 0; i--) { const k = shift(today, -i), base = +dateOf(k); if (rnd() < .06 && i) continue; const lazy = rnd() < .24;
       for (const [h, d, ml] of plan) { const t = Math.round(base + (h + (rnd() - .5) * .8) * 36e5); if (t > now - 6e5 || rnd() < (lazy ? .5 : .1)) continue; s.entries.push({ id: `d${s.entries.length}`, t, k: d, ml: rnd() < .2 ? ml + 100 : ml, p: DRINKS.find(x => x.id === d).p }); } }
-    s.look = { wear: 'scarf', decor: 'plant', theme: 'auto' }; s.seen = badges(s, today).flatMap(g => g.items.filter(x => x.got).map(x => x.id)); return s;
+    s.look = { ...s.look, wear: 'scarf', decor: 'plant' }; s.seen = badges(s, today).flatMap(g => g.items.filter(x => x.got).map(x => x.id)); return s;
   };
 
   const api = { DRINKS, REWARDS, DAY, fresh, keyOf, dateOf, shift, drinks, drinkOf, waterOf, goalOn, setGoal, byDay, entriesOn, totalOn, metDays, streaks, recents, spanOf, stepOf, stats, months, badges, remindTimes, shouldRemind, presetOf, lastHour, mend, sample };

@@ -1,10 +1,13 @@
 package tw.bacon.kuriwater;
 
+import android.app.WallpaperColors;
+import android.app.WallpaperManager;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.SizeF;
@@ -24,38 +27,84 @@ public class Widget extends AppWidgetProvider {
     static boolean any(Context c) { return ids(c).length > 0; }
     static void all(Context c) { AppWidgetManager m = AppWidgetManager.getInstance(c); for (int id : ids(c)) m.updateAppWidget(id, view(c, m, id)); }
 
+    /** 一種配色：底、字、淡字、按鈕、按鈕字、進度條兩色；shadow 表示字要有陰影。 */
+    private static final class Look {
+        int ground, ink, soft, pill, on, fill, track; boolean shadow;
+        Look(int ground, int ink, int soft, int pill, int on, int fill, int track, boolean shadow) { this.ground = ground; this.ink = ink; this.soft = soft; this.pill = pill; this.on = on; this.fill = fill; this.track = track; this.shadow = shadow; }
+    }
+
+    private static Look look(Context c, JSONObject s, long now, ZoneId z) {
+        JSONObject l = s.optJSONObject("look");
+        String kind = l == null ? "clear" : l.optString("widget", "clear"), ink = l == null ? "auto" : l.optString("ink", "auto");
+        if ("time".equals(kind)) switch (Logic.period(now, z)) {
+            case "night": return new Look(R.drawable.sky_night, 0xFFFBEBD2, 0xFFD3C3A8, R.drawable.pill_night, 0xFF38200A, 0xFF6DB4D4, 0x38FFFFFF, false);
+            case "dawn": return day(R.drawable.sky_dawn);
+            case "dusk": return day(R.drawable.sky_dusk);
+            default: return day(R.drawable.sky_day);
+        }
+        if ("card".equals(kind)) return null;
+        if ("dark".equals(ink) || "auto".equals(ink) && paleWallpaper(c)) return new Look(R.drawable.clear, 0xFF2E1D0D, 0xFF4A3018, R.drawable.pill_day, 0xFFFFFFFF, 0xFF2F7FA3, 0x33000000, false);
+        return new Look(R.drawable.clear, 0xFFFFFFFF, 0xFFF6EBD8, R.drawable.pill_day, 0xFFFFFFFF, 0xFF8FD0EE, 0x66FFFFFF, true);
+    }
+    private static Look day(int ground) { return new Look(ground, 0xFF432A12, 0xFF6A4522, R.drawable.pill_day, 0xFFFFFFFF, 0xFF4F9DC0, 0x33432A12, false); }
+
+    /** 桌布夠亮就用深色字。 */
+    private static boolean paleWallpaper(Context c) {
+        if (Build.VERSION.SDK_INT < 31) return false;
+        try { WallpaperColors w = WallpaperManager.getInstance(c).getWallpaperColors(WallpaperManager.FLAG_SYSTEM); return w != null && (w.getColorHints() & WallpaperColors.HINT_SUPPORTS_DARK_TEXT) != 0; } catch (RuntimeException e) { return false; }
+    }
+
     private static RemoteViews view(Context c, AppWidgetManager m, int id) {
+        long now = System.currentTimeMillis();
+        ZoneId z = ZoneId.systemDefault();
+        JSONObject s = Store.read(c);
+        Look k = look(c, s, now, z);
+        boolean q = k != null && k.shadow;
+        int mini = q ? R.layout.w_mini_clear : R.layout.w_mini, row = q ? R.layout.w_row_clear : R.layout.w_row, small = q ? R.layout.w_small_clear : R.layout.w_small, mid = q ? R.layout.w_mid_clear : R.layout.w_mid, wide = q ? R.layout.w_wide_clear : R.layout.w_wide;
         if (Build.VERSION.SDK_INT >= 31) {
             Map<SizeF, RemoteViews> v = new LinkedHashMap<>();
-            v.put(new SizeF(100, 40), fill(c, R.layout.w_mini));
-            v.put(new SizeF(230, 40), fill(c, R.layout.w_row));
-            v.put(new SizeF(100, 130), fill(c, R.layout.w_small));
-            v.put(new SizeF(230, 115), fill(c, R.layout.w_mid));
-            v.put(new SizeF(230, 155), fill(c, R.layout.w_wide));
+            v.put(new SizeF(100, 40), fill(c, s, k, now, z, mini, true, false));
+            v.put(new SizeF(230, 40), fill(c, s, k, now, z, row, false, false));
+            v.put(new SizeF(100, 130), fill(c, s, k, now, z, small, false, false));
+            v.put(new SizeF(230, 115), fill(c, s, k, now, z, mid, false, false));
+            v.put(new SizeF(230, 155), fill(c, s, k, now, z, wide, false, true));
             return new RemoteViews(v);
         }
         Bundle o = m.getAppWidgetOptions(id);
-        int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250), h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110);
-        return fill(c, w >= 230 ? (h >= 155 ? R.layout.w_wide : h >= 115 ? R.layout.w_mid : R.layout.w_row) : h >= 130 ? R.layout.w_small : R.layout.w_mini);
+        int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250), h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110), l = w >= 230 ? (h >= 155 ? wide : h >= 115 ? mid : row) : h >= 130 ? small : mini;
+        return fill(c, s, k, now, z, l, l == mini, l == wide);
     }
 
-    private static RemoteViews fill(Context c, int layout) {
-        long now = System.currentTimeMillis();
-        ZoneId z = ZoneId.systemDefault();
+    private static RemoteViews fill(Context c, JSONObject s, Look k, long now, ZoneId z, int layout, boolean mini, boolean wide) {
         LocalDate d = Logic.at(now, z).toLocalDate();
-        JSONObject s = Store.read(c), p = Logic.preset(s);
+        JSONObject p = Logic.preset(s);
         int ml = Logic.total(s, d, z), goal = Math.max(1, Logic.goal(s, d));
         boolean met = ml >= goal, fresh = now - Logic.lastDrink(s, now) < 120000;
         int pic = fresh ? (met ? R.drawable.k_happy : R.drawable.k_sip) : Logic.asleep(now, z) ? R.drawable.k_sleep : met ? R.drawable.k_happy : ml == 0 ? R.drawable.k_wave : R.drawable.k_sit;
         RemoteViews v = new RemoteViews(c.getPackageName(), layout);
         String cup = p.optString("name") + " " + p.optInt("ml") + " ml";
         v.setTextViewText(R.id.total, String.valueOf(ml));
-        v.setTextViewText(R.id.add, layout == R.layout.w_mini ? "＋" : "＋ " + cup);
+        v.setTextViewText(R.id.add, mini ? "＋" : "＋ " + cup);
         v.setContentDescription(R.id.add, "喝一杯，記錄" + cup);
         v.setOnClickPendingIntent(R.id.add, Events.broadcast(c, new Intent(Events.DRINK), 21));
         v.setOnClickPendingIntent(R.id.root, Events.open(c));
-        if (layout != R.layout.w_mini) { v.setImageViewResource(R.id.kuri, pic); v.setProgressBar(R.id.bar, goal, Math.min(ml, goal), false); }
-        if (layout == R.layout.w_wide) v.setTextViewText(R.id.left, met ? "達標了，瓜子收好了" : "目標 " + goal + "，還差 " + (goal - ml));
+        if (!mini) { v.setImageViewResource(R.id.kuri, pic); v.setProgressBar(R.id.bar, goal, Math.min(ml, goal), false); }
+        if (wide) v.setTextViewText(R.id.left, met ? "達標了，瓜子收好了" : "目標 " + goal + "，還差 " + (goal - ml));
+        // 每次都把顏色寫滿：桌面會重複使用同一塊畫面，換樣式時舊顏色才不會留下來
+        v.setInt(R.id.root, "setBackgroundResource", k == null ? R.drawable.card : k.ground);
+        v.setInt(R.id.add, "setBackgroundResource", k == null ? R.drawable.pill : k.pill);
+        color(c, v, R.id.total, k == null ? 0 : k.ink, R.color.ink);
+        color(c, v, R.id.ml, k == null ? 0 : k.soft, R.color.soft);
+        color(c, v, R.id.add, k == null ? 0 : k.on, R.color.on);
+        if (wide) color(c, v, R.id.left, k == null ? 0 : k.soft, R.color.soft);
+        if (!mini && Build.VERSION.SDK_INT >= 31) {
+            if (k == null) { v.setColorStateList(R.id.bar, "setProgressTintList", R.color.fill); v.setColorStateList(R.id.bar, "setProgressBackgroundTintList", R.color.track); }
+            else { v.setColorStateList(R.id.bar, "setProgressTintList", ColorStateList.valueOf(k.fill)); v.setColorStateList(R.id.bar, "setProgressBackgroundTintList", ColorStateList.valueOf(k.track)); }
+        }
         return v;
+    }
+
+    private static void color(Context c, RemoteViews v, int id, int color, int res) {
+        if (color != 0) v.setTextColor(id, color); else if (Build.VERSION.SDK_INT >= 31) v.setColor(id, "setTextColor", res); else v.setTextColor(id, c.getColor(res));
     }
 }

@@ -21,6 +21,7 @@ public class LogicTest {
         s.getJSONArray("entries").put(e("2026-12-26T12:00:00", 1700, 100)); is("達標不吵", Logic.should(s, t("2026-12-26T14:00:00"), Z), false); r.put("stop", false); is("達標仍提醒", Logic.should(s, t("2026-12-26T14:00:00"), Z), true);
         JSONObject x = new JSONObject(); is("空白存檔", Logic.total(x, d, Z) + Logic.goal(x, d) + Logic.next(x, 0, Z), 2000L); is("預設水 500", Logic.preset(x).getInt("ml"), 500); r.put("from", "22:00").put("to", "08:00"); is("時間顛倒不當機", Logic.next(s, t("2026-12-26T10:00:00"), Z), 0L);
         is("午夜換畫面", Logic.nextLook(t("2026-12-26T23:00:00"), Z), t("2026-12-27T00:00:00")); is("睡覺", Logic.asleep(t("2026-12-26T22:30:00"), Z), true);
+        is("清晨", Logic.period(t("2026-12-26T05:30:00"), Z), "dawn"); is("白天", Logic.period(t("2026-12-26T08:00:00"), Z), "day"); is("傍晚", Logic.period(t("2026-12-26T16:30:00"), Z), "dusk"); is("夜晚", Logic.period(t("2026-12-26T18:30:00"), Z), "night"); is("凌晨", Logic.period(t("2026-12-26T05:29:59"), Z), "night"); is("下次換光線", Logic.nextLook(t("2026-12-26T08:00:00"), Z), t("2026-12-26T16:30:00"));
         System.out.println(ok + "/" + all + " 通過"); if (ok < all) System.exit(1);
     }
 }

@@ -85,11 +85,14 @@ final class Logic {
         return 0;
     }
 
-    /** 小工具該換樣子的下一刻：午夜歸零、早上起床、晚上睡覺。 */
+    /** 光線的四個時段，和 App 畫面同樣的分界。 */
+    static String period(long now, ZoneId z) { int m = at(now, z).toLocalTime().toSecondOfDay() / 60; return m < 330 || m >= 1110 ? "night" : m < 480 ? "dawn" : m >= 990 ? "dusk" : "day"; }
+
+    /** 小工具該換樣子的下一刻：午夜歸零、換光線、起床、睡覺。 */
     static long nextLook(long now, ZoneId z) {
         ZonedDateTime t = at(now, z);
         LocalDate d = t.toLocalDate();
-        for (LocalDateTime q : new LocalDateTime[] {d.atTime(6, 0), d.atTime(22, 30), d.plusDays(1).atStartOfDay()}) {
+        for (LocalDateTime q : new LocalDateTime[] {d.atTime(5, 30), d.atTime(6, 0), d.atTime(8, 0), d.atTime(16, 30), d.atTime(18, 30), d.atTime(22, 30), d.plusDays(1).atStartOfDay()}) {
             long m = q.atZone(z).toInstant().toEpochMilli();
             if (m > now) return m;
         }

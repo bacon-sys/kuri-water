@@ -55,9 +55,23 @@ sh('am broadcast -a android.intent.action.BOOT_COMPLETED -p ' + P); time.sleep(2
 # 小工具
 print(sp.run(['adb', 'install', '-r', 'tests/host/host.apk'], capture_output=True, text=True)); sh('appwidget grantbind --package t.host --user 0'); sh('am start -W -n t.host/.Main'); time.sleep(5); shot('10-widgets')
 k = len(state().get('entries', [])); T('小工具記一杯', tap('喝一杯，記錄|＋ 茶') and len(state().get('entries', [])) == k + 1, state().get('entries')); time.sleep(1); shot('11-widgets-drink')
-sh('cmd uimode night yes'); time.sleep(3); shot('12-widgets-night'); sh('cmd uimode night no')
+def style(t, n):
+    sh(f'am start -W -n {P}/.MainActivity'); time.sleep(3); tap('^設定$')
+    for _ in range(9):
+        if find(t, 1): break
+        sh('input swipe 500 1600 500 700 300'); time.sleep(.6)
+    r = tap(t); shot(n + '-set'); return r
+T('換成跟著時間', style('^跟著時間$', '12-time') and state().get('look', {}).get('widget') == 'time', state().get('look'))
+for h, m, n in [(12, 0, 'day'), (17, 0, 'dusk'), (20, 0, 'night')]: setclock(dt.datetime(2026, 12, 28, h, m)); sh('am start -W -n t.host/.Main'); time.sleep(3); shot('12-w-' + n)
+setclock(dt.datetime(2026, 12, 29, 6, 30)); time.sleep(3); shot('12-w-dawn')
+T('換成卡片', style('^卡片$', '12-card')); sh('am start -W -n t.host/.Main'); time.sleep(3); shot('12-w-card'); T('換回透明', style('^透明$', '12-clear')); T('選深色字', tap('^深色字$')); sh('am start -W -n t.host/.Main'); time.sleep(3); shot('12-w-dark')
+setclock(dt.datetime(2026, 12, 28, 11, 5)); sh(f'am start -W -n {P}/.MainActivity'); time.sleep(3); tap('^今天$')
+# 自己新增飲料
+tap('編輯'); T('選單裡有自己新增', tap('自己新增')); shot('12-new'); T('空名稱擋下', tap('^儲存$') and find('請填飲料名稱', 3)); tap('例如|^名稱$'); sh('input text Soy'); sh('input keyevent 4'); time.sleep(1); tap('手搖杯'); shot('12-new2')
+T('存好回到選單', tap('^儲存$') and find('固定這杯', 4)); shot('12-new3'); T('固定新飲料', tap('固定這杯') and state().get('now', {}).get('name') == 'Soy', state().get('now')); c = state().get('custom'); T('容器存好', c and c[0]['v'] == 'togo', c)
+sh('input keyevent 3'); time.sleep(1)
 # 回到 App：接上小工具記的、各頁面、返回鍵
-sh(f'am start -W -n {P}/.MainActivity'); time.sleep(4); shot('13-back-in-app'); T('App 接上小工具的紀錄', find('776|茶 300 ml', 3))
+sh(f'am start -W -n {P}/.MainActivity'); time.sleep(4); shot('13-back-in-app'); T('App 接上小工具的紀錄', find('茶 300 ml', 3))
 tap('^記錄$'); shot('14-log'); tap('^成就$'); shot('15-prize'); tap('^設定$'); shot('16-settings'); sh('input swipe 500 1500 500 500 200'); shot('17-settings2')
 sh('input keyevent 4'); time.sleep(1); T('返回鍵回今天', find('喝一杯', 3)); sh('input keyevent 4'); time.sleep(1); T('再按離開 App', P not in sh('dumpsys activity activities | grep -m1 ResumedActivity'))
 # 強制關掉再開，資料還在

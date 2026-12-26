@@ -14,6 +14,7 @@ const dayName = (k, short) => { const d = C.dateOf(k), t = today(); return (k ==
 
 // ---- 時段與栗子的心情 ----
 const todOf = () => { if (s.look.theme !== 'auto') return s.look.theme; const h = new Date().getHours() + new Date().getMinutes() / 60; return h < 5.5 || h >= 18.5 ? 'night' : h >= 16.5 ? 'dusk' : 'day'; };
+const tod4 = () => { const h = new Date().getHours() + new Date().getMinutes() / 60; return h < 5.5 || h >= 18.5 ? 'night' : h < 8 ? 'dawn' : h >= 16.5 ? 'dusk' : 'day'; };
 const napTime = () => { const h = new Date().getHours() + new Date().getMinutes() / 60; return h >= 22.5 || h < 6; };
 const IDLE = [{ pose: 0 }, { pose: 5, say: '頰囊鼓鼓的，藏了好東西' }, { pose: 2, say: '洗把臉，精神好' }, { pose: 4, say: '嗨，你來啦' }, { pose: 6, say: '站高一點，看看水瓶' }, { pose: 9, say: '呵——欠——' }, { pose: 1, say: '肚子借你摸一下' }, { pose: 8, say: '找得到我嗎？' }, { pose: 3, say: '喀滋喀滋，瓜子最香' }, { pose: 11, say: '趴一下，等你一起喝' }, { pose: 10, say: '最喜歡跟你一起喝水' }];
 const REACT = {
@@ -30,7 +31,7 @@ const idleSay = () => {
   if (r >= .75) return `快到了，再 ${fmt(g - ml)} ml`; if (r >= .5) return '超過一半了，很順'; return ['慢慢喝就好', '水瓶在這裡，隨時都行', '還沒渴就先喝一點'][h % 3];
 };
 const petState = async () => {
-  if (mood) { const m = mood, d = { seeds: 0, pose: 0, ...wear(), ...m.d }; if (m.drink) { const im = await Icons.image(m.drink); if (im) { d.hold = [im, 52, 61, m.drink.id + m.drink.c]; } if (m.drink && s.look.wear === 'shades' && d.face) delete d.shades; } return [d, m.say, m.sip]; }
+  if (mood) { const m = mood, d = { seeds: 0, pose: 0, ...wear(), ...m.d }; if (m.drink) { const im = await Icons.image(m.drink); if (im) { d.hold = [im, 52, 61, m.drink.id + m.drink.c + m.drink.v]; } if (m.drink && s.look.wear === 'shades' && d.face) delete d.shades; } return [d, m.say, m.sip]; }
   if (napTime()) return [{ seeds: 0, pose: 0, asleep: true, ...wear() }, 'zzz……（點牠會醒）'];
   return [{ seeds: 0, pose: 0, ...wear() }, idleSay()];
 };
@@ -97,6 +98,9 @@ const VIEW = {
         ${sw('r-stop', r.stop, '達標後就不再提醒')}<p class="soft small">剛喝過的話會跳過那一次。</p>` : ''}${native ? (r.on && !native.canNotify() ? '<button class="btn" style="width:100%;margin-top:12px" data-a="allow">手機還沒允許通知，點這裡開啟</button>' : r.on ? '<button class="link" data-a="late">提醒常常遲到或沒跳？</button>' : '') : '<p class="soft small" style="margin-top:6px">試用版可以先調好習慣，正式 App 才會跳通知。</p>'}</div>
       <div class="card"><h2>我的杯子</h2><div class="pick" style="margin-top:12px">${s.cups.map(c => `<button data-a="cup-edit" data-v="${c}" class="num">${c} ml</button>`).join('')}${s.cups.length < 12 ? '<button data-a="cup-edit">＋ 新增</button>' : ''}</div></div>
       <div class="card"><h2>飲料種類</h2><p class="soft small">百分比是算進喝水量的比例，點進去可以改。</p>${C.drinks(s).map(d => `<button class="item row" data-a="drink" data-k="${d.id}"><span class="ico" ${s.hidden.includes(d.id) ? 'style="opacity:.35"' : ''}>${Icons.svg(d)}</span><span class="grow">${esc(d.name)}</span><span class="soft num">${s.hidden.includes(d.id) ? '已隱藏' : d.p + '%'}</span><span class="soft" aria-hidden="true">›</span></button>`).join('')}<button class="btn line" style="width:100%;margin-top:12px" data-a="drink">＋ 新增飲料</button></div>
+      <div class="card"><h2>主畫面小工具</h2><div class="wall"><div class="wd ${s.look.widget} ${tod4()} ${s.look.ink === 'dark' ? 'dk' : ''}"><canvas id="wk"></canvas><div><b class="num">1250</b> ml<i></i><span>＋ ${esc(C.drinkOf(s, C.presetOf(s).k).name)} ${C.presetOf(s).ml} ml</span></div></div></div>
+        <div class="pick" style="margin-top:12px">${[['clear', '透明'], ['time', '跟著時間'], ['card', '卡片']].map(([v, n]) => `<button data-a="widget" data-v="${v}" aria-pressed="${s.look.widget === v}">${n}</button>`).join('')}</div>
+        ${s.look.widget === 'clear' ? `<p style="margin:14px 0 8px">字的顏色</p><div class="pick">${[['auto', '看桌布決定'], ['white', '白字'], ['dark', '深色字']].map(([v, n]) => `<button data-a="ink" data-v="${v}" aria-pressed="${s.look.ink === v}">${n}</button>`).join('')}</div>` : s.look.widget === 'time' ? '<p class="soft small" style="margin-top:10px">清晨、白天、傍晚、夜晚各有不同的光線。</p>' : ''}</div>
       <div class="card"><h2>畫面明暗</h2><div class="pick" style="margin-top:12px">${[['auto', '跟著時間'], ['day', '白天'], ['night', '夜晚']].map(([v, n]) => `<button data-a="theme" data-v="${v}" aria-pressed="${s.look.theme === v}">${n}</button>`).join('')}</div></div>
       ${native ? `<div class="card"><h2>備份</h2><p class="soft small">紀錄只存在這支手機。換手機或移除 App 前，先存一份備份檔。</p><div class="pick" style="margin-top:12px"><button data-a="backup">存備份檔</button><button data-a="restore">讀備份檔</button></div></div>` : ''}
       <button class="btn red" data-a="wipe">清除所有紀錄</button></div>`;
@@ -109,7 +113,7 @@ const render = (top = false) => {
   const y = scrollY; $('#view').innerHTML = VIEW[tab]();
   $('#tabs').innerHTML = TABS.map(([k, n, p]) => `<button data-a="tab" data-v="${k}" ${tab === k ? 'aria-current="page"' : ''}>${svgIco(p)}${n}</button>`).join('');
   if (tab === 'today') { paintScene(); paintPet(); setLevel(); }
-  if (tab === 'log') chart(); if (tab === 'prize') paintPrize(); scrollTo(0, top ? 0 : y);
+  if (tab === 'log') chart(); if (tab === 'prize') paintPrize(); if (tab === 'set') Kuri.draw($('#wk'), { seeds: 0, pose: 0 }); scrollTo(0, top ? 0 : y);
 };
 const paintScene = () => Kuri.scene($('#back'), $('#front'), $('.scene').clientWidth, 404, todOf(), s.look.decor, 372);
 const paintPrize = () => { const w = $('.jar').clientWidth; Kuri.pile($('#pile'), C.metDays(s).length, w, Math.min(150, 34 + Math.ceil(C.metDays(s).length / 14) * 13)); for (const c of document.querySelectorAll('[data-pre]')) Kuri.preview(c, c.dataset.pre, 120, 92); };
@@ -160,21 +164,28 @@ const closeSheet = () => { sheet = null; $('#shade').hidden = true; $('#shade').
 const local = t => { const d = new Date(t); return `${C.keyOf(t)}T${clock(t)}`; };
 const head = t => `<div class="row"><h2 class="grow" style="font-size:24px">${t}</h2><button class="x" data-a="close" aria-label="關閉">×</button></div>`;
 const amount = v => `<div class="amount"><button data-a="ml" data-v="-10" aria-label="減 10">－</button><label><input type="number" id="ml" inputmode="numeric" min="10" max="3000" value="${v}" aria-label="水量" aria-describedby="err"> ml</label><button data-a="ml" data-v="10" aria-label="加 10">＋</button></div><input type="range" id="mlr" min="10" max="1000" step="10" value="${Math.min(1000, v)}" aria-label="拖動調整水量">`;
+const TINTS = ['#5A8F7B', '#C2705A', '#8A7BB0', '#D59B3A', '#5B86A8', '#B5657E', '#7A5A44', '#93A34E'], SHAPES = [['mug', '馬克杯'], ['glass', '玻璃杯'], ['togo', '手搖杯'], ['bottle', '瓶子'], ['bowl', '碗']];
+const mark = b => { for (const x of b.parentNode.children) x.setAttribute('aria-pressed', x === b); $('#look').innerHTML = Icons.svg({ id: 'new', c: sheet.c, v: sheet.v }); };
 // 常喝的排前面；正在改的那種一定看得到
-const ranked = k => { const n = {}; for (const e of s.entries) n[e.k] = (n[e.k] ?? 0) + 1; const l = C.drinks(s).filter(x => !s.hidden.includes(x.id) || x.id === k).map((x, i) => [x, i]).sort((a, b) => (n[b[0].id] ?? 0) - (n[a[0].id] ?? 0) || a[1] - b[1]).map(x => x[0]), i = l.findIndex(x => x.id === sheet.k0); if (i > 7) l.splice(7, 0, ...l.splice(i, 1)); return l; };
+const ranked = k => { const n = {}; for (const e of s.entries) n[e.k] = (n[e.k] ?? 0) + 1; const l = C.drinks(s).filter(x => !s.hidden.includes(x.id) || x.id === k).map((x, i) => [x, i]).sort((a, b) => (n[b[0].id] ?? 0) - (n[a[0].id] ?? 0) || a[1] - b[1]).map(x => x[0]), i = l.findIndex(x => x.id === sheet.k0); if (i > 6) l.splice(6, 0, ...l.splice(i, 1)); return l; };
 const SHEET = {
   drink() {
-    const q = sheet, d = C.drinkOf(s, q.k), all = ranked(q.k), list = q.more ? all : all.slice(0, 8), w = Math.round(q.ml * (q.p ?? d.p) / 100);
+    const q = sheet, d = C.drinkOf(s, q.k), all = ranked(q.k), list = q.more ? all : all.slice(0, 7), w = Math.round(q.ml * (q.p ?? d.p) / 100);
     const rec = q.fix ? C.recents(s) : [];
-    return `${head(q.id ? '修改這一杯' : q.fix ? '固定喝哪一杯' : '補記一杯')}${rec.length ? `<div class="chips" aria-label="最近喝過，點一下就固定">${rec.map(r => { const x = C.drinkOf(s, r.k); return `<button class="chip" data-a="pick" data-k="${r.k}" data-ml="${r.ml}">${Icons.svg(x)}<span>${esc(x.name)}<br><span class="num">${r.ml} ml</span></span></button>`; }).join('')}</div>` : ''}<div class="grid">${list.map(x => `<button data-a="kind" data-k="${x.id}" aria-pressed="${x.id === q.k}">${Icons.svg(x)}${esc(x.name)}</button>`).join('')}${list.length < all.length ? '<button class="more" data-a="more">其他飲料</button>' : ''}</div>
+    return `${head(q.id ? '修改這一杯' : q.fix ? '固定喝哪一杯' : '補記一杯')}${rec.length ? `<div class="chips" aria-label="最近喝過，點一下就固定">${rec.map(r => { const x = C.drinkOf(s, r.k); return `<button class="chip" data-a="pick" data-k="${r.k}" data-ml="${r.ml}">${Icons.svg(x)}<span>${esc(x.name)}<br><span class="num">${r.ml} ml</span></span></button>`; }).join('')}</div>` : ''}<div class="grid">${list.map(x => `<button data-a="kind" data-k="${x.id}" aria-pressed="${x.id === q.k}">${Icons.svg(x)}${esc(x.name)}</button>`).join('')}<button data-a="kind-new" class="plus"><b aria-hidden="true">＋</b>自己新增</button>${list.length < all.length ? '<button class="more" data-a="more">其他飲料</button>' : ''}</div>
       <div class="pick" id="cups" aria-label="杯子，長按可以改">${s.cups.map(c => `<button data-a="cup" data-v="${c}" aria-pressed="${c === q.ml}" class="num">${c}</button>`).join('')}</div>${amount(q.ml)}
       ${q.fix ? '' : `<div class="row"><label for="when">時間</label><input class="grow" type="datetime-local" id="when" value="${local(q.t)}" max="${local(Date.now())}"></div>`}<p class="soft" id="water" style="min-height:28px">${waterText(w, q.ml)}</p><p class="err" id="err" aria-live="polite"></p>
       <div class="foot">${q.id ? '<button class="btn red" data-a="del">刪除</button>' : q.fix ? '<button class="btn line" data-a="once">只喝這次</button>' : ''}<button class="btn" data-a="${q.fix ? 'fix' : 'ok'}">${q.id ? '儲存' : q.fix ? '固定這杯' : '記下來'}</button></div>`;
   },
   cup() { return `${head(sheet.old ? '修改杯子' : '新增杯子')}${amount(sheet.ml)}<p class="err" id="err" aria-live="polite"></p><div class="foot">${sheet.old && s.cups.length > 1 ? '<button class="btn red" data-a="cup-del">刪除</button>' : ''}<button class="btn" data-a="cup-ok">儲存</button></div>`; },
-  kind() { const d = sheet.k ? C.drinkOf(s, sheet.k) : { name: '', p: 90 }, mine = !sheet.k || /^my/.test(sheet.k); return `${head(sheet.k ? esc(d.name) : '新增飲料')}${mine ? `<label>名稱<br><input type="text" id="dn" maxlength="12" value="${esc(d.name)}" style="width:100%" placeholder="例如：豆漿" aria-describedby="err"></label>` : ''}
-      <label>每 100 ml 算多少水<span class="num" id="dpv" style="float:right">${d.p} ml</span><input type="range" id="dp" min="0" max="100" value="${d.p}"></label><p class="soft small">改了只影響之後的紀錄。</p><p class="err" id="err" aria-live="polite"></p>
-      <div class="foot">${!sheet.k ? '' : mine ? '<button class="btn red" data-a="kind-del">刪除</button>' : sheet.k === 'water' ? '' : `<button class="btn line" data-a="kind-hide">${s.hidden.includes(sheet.k) ? '重新顯示' : '隱藏'}</button>`}<button class="btn" data-a="kind-ok">儲存</button></div>`; },
+  kind() {
+    const d = sheet.k ? C.drinkOf(s, sheet.k) : { name: '', p: 90 }, mine = !sheet.k || /^my/.test(sheet.k); if (mine) { sheet.c ??= d.c ?? TINTS[s.custom.length % TINTS.length]; sheet.v ??= d.v ?? 'mug'; }
+    return `${head(sheet.k ? esc(d.name) : '新增飲料')}${mine ? `<div class="row"><span class="ico" id="look" style="width:52px">${Icons.svg({ id: 'new', c: sheet.c, v: sheet.v })}</span><label class="grow">名稱<br><input type="text" id="dn" maxlength="12" value="${esc(d.name)}" style="width:100%" placeholder="例如：豆漿" aria-describedby="err"></label></div>
+      <div class="grid five" aria-label="容器">${SHAPES.map(([v, n]) => `<button data-a="shape" data-v="${v}" aria-pressed="${v === sheet.v}">${Icons.svg({ id: 'new', c: '#A9825A', v })}${n}</button>`).join('')}</div>
+      <div class="tints" aria-label="顏色">${TINTS.map((c, i) => `<button data-a="tint" data-v="${c}" aria-pressed="${c === sheet.c}" aria-label="顏色 ${i + 1}" style="background:${c}"></button>`).join('')}</div>` : ''}
+      <label>每 100 ml 算多少水<span class="num" id="dpv" style="float:right">${d.p} ml</span><input type="range" id="dp" min="0" max="100" value="${d.p}"></label><p class="soft small">${sheet.k ? '改了只影響之後的紀錄。' : '不確定就不用動，大多數飲料差不多是 90。'}</p><p class="err" id="err" aria-live="polite"></p>
+      <div class="foot">${!sheet.k ? '' : mine ? '<button class="btn red" data-a="kind-del">刪除</button>' : sheet.k === 'water' ? '' : `<button class="btn line" data-a="kind-hide">${s.hidden.includes(sheet.k) ? '重新顯示' : '隱藏'}</button>`}<button class="btn" data-a="kind-ok">儲存</button></div>`;
+  },
   ask() { return `${head(sheet.title)}<p>${sheet.text}</p><div class="foot"><button class="btn line" data-a="close">取消</button><button class="btn" data-a="yes">${sheet.yes}</button></div>`; },
   hello() { return `<div style="text-align:center"><canvas id="face"></canvas></div><h2 style="text-align:center;font-size:26px">嗨，我是栗子</h2><p style="text-align:center">要不要我提醒你喝水？<br>早上 8 點到晚上 9 點，每 1.5 小時一次，達標就停。</p><p class="soft small" style="text-align:center">之後都可以在「設定」改。</p><div class="foot"><button class="btn line" data-a="hello" data-v="0">先不用</button><button class="btn" data-a="hello" data-v="1">好，提醒我</button></div>`; },
 };
@@ -203,7 +214,7 @@ const DO = {
     const e = s.entries.find(x => x.id === q.id), old = { ...e }; Object.assign(e, { k: q.k, ml, t, p: q.p ?? C.drinkOf(s, q.k).p }); s.entries.sort((a, b) => a.t - b.t); save(); render(); toast('改好了', () => { Object.assign(e, old); s.entries.sort((a, b) => a.t - b.t); save(); render(); });
   },
   del: () => { const i = s.entries.findIndex(q => q.id === sheet.id), e = s.entries[i]; closeSheet(); s.entries.splice(i, 1); save(); render(); toast('刪掉了', () => { s.entries.push(e); s.entries.sort((a, b) => a.t - b.t); save(); render(); }); },
-  undo: () => { const f = undo; $('#toast').classList.remove('on'); undo = null; f?.(); }, close: closeSheet, yes: () => { const f = sheet.go; closeSheet(); f(); },
+  undo: () => { const f = undo; $('#toast').classList.remove('on'); undo = null; f?.(); }, close: () => { const b = sheet?.back; b ? openSheet(b) : closeSheet(); }, yes: () => { const f = sheet.go; closeSheet(); f(); },
   mode: v => { mode = v; pickBar = null; if (at > today()) at = today(); render(); }, step: v => { at = C.stepOf(mode, at, +v); if (at > today()) at = today(); pickBar = null; render(); }, day: (v, b) => { mode = 'day'; at = b.dataset.k; pickBar = null; render(true); },
   bar: v => { const i = +v; if (mode !== 'day' && pickBar === i && $('#chart').bars[i].v) { at = $('#chart').bars[i].k; mode = mode === 'year' ? 'month' : 'day'; pickBar = null; return render(true); } pickBar = pickBar === i ? null : i; chart(); },
   gift: (v, b) => { const r = C.REWARDS.find(x => x.id === b.dataset.id); s.look[r.kind] = s.look[r.kind] === r.id ? '' : r.id; save(); render(); },
@@ -213,7 +224,18 @@ const DO = {
   'cup-edit': v => openSheet({ type: 'cup', old: +v || 0, ml: +v || 350, back: null }),
   'cup-ok': () => { const ml = readMl(); if (!ml) return; if (ml !== sheet.old && s.cups.includes(ml)) return err('已經有這個杯子了'); s.cups = [...s.cups.filter(c => c !== sheet.old), ml].sort((a, b) => a - b); cupDone(ml); }, 'cup-del': () => { s.cups = s.cups.filter(c => c !== sheet.old); cupDone(); },
   drink: (v, b) => openSheet({ type: 'kind', k: b.dataset.k }),
-  'kind-ok': () => { const p = +$('#dp').value; if ($('#dn')) { const name = $('#dn').value.trim(); if (!name) return err('請填飲料名稱'); if (C.drinks(s).some(d => d.name === name && d.id !== sheet.k)) return err('已經有這個名稱了'); const o = s.custom.find(d => d.id === sheet.k); if (o) { o.name = name; o.p = p; delete s.pct[o.id]; } else { const n = Math.max(0, ...s.custom.map(d => +d.id.slice(2)), ...s.entries.map(e => /^my\d+$/.test(e.k) ? +e.k.slice(2) : 0)) + 1; s.custom.push({ id: 'my' + n, name, p, c: ['#5A8F7B', '#C2705A', '#8A7BB0', '#B58A3C', '#5B86A8'][n % 5] }); } } else s.pct[sheet.k] = p; closeSheet(); save(); render(); },
+  'kind-ok': () => {
+    const p = +$('#dp').value, back = sheet.back; let k = sheet.k;
+    if ($('#dn')) {
+      const name = $('#dn').value.trim(), o = s.custom.find(d => d.id === k); if (!name) return err('請填飲料名稱'); if (C.drinks(s).some(d => d.name === name && d.id !== k)) return err('已經有這個名稱了');
+      if (o) { Object.assign(o, { name, p, c: sheet.c, v: sheet.v }); delete s.pct[k]; } else { const n = Math.max(0, ...s.custom.map(d => +d.id.slice(2)), ...s.entries.map(e => /^my\d+$/.test(e.k) ? +e.k.slice(2) : 0)) + 1; k = 'my' + n; s.custom.push({ id: k, name, p, c: sheet.c, v: sheet.v }); }
+    } else s.pct[k] = p;
+    closeSheet(); save(); render(); if (back) { delete back.k0; delete back.p; openSheet({ ...back, k }); }
+  },
+  // 從飲料選單直接新增，存好就回到選單並選好它
+  'kind-new': () => { const w = $('#when')?.value, back = { ...sheet, ml: Math.round(+$('#ml').value) || sheet.ml }; if (w && Number.isFinite(+new Date(w))) back.t = +new Date(w); openSheet({ type: 'kind', back }); },
+  shape: (v, b) => { sheet.v = v; mark(b); }, tint: (v, b) => { sheet.c = v; mark(b); },
+  widget: v => { s.look.widget = v; save(); render(); }, ink: v => { s.look.ink = v; save(); render(); },
   'kind-hide': () => { const k = sheet.k; s.hidden = s.hidden.includes(k) ? s.hidden.filter(x => x !== k) : [...s.hidden, k]; closeSheet(); save(); render(); },
   'kind-del': () => { const k = sheet.k; if (s.entries.some(e => e.k === k)) return err('已經有這種飲料的紀錄，不能刪除'); s.custom = s.custom.filter(d => d.id !== k); closeSheet(); save(); render(); },
   theme: v => { s.look.theme = v; save(); render(); },
