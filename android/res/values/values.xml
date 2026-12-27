@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app">栗子喝水</string><string name="wdesc">看今天喝了多少，按一下就記一杯</string>
+    <string name="app">栗子喝水</string>
+    <string name="n_wide">栗子在旁邊（寬）</string><string name="n_sit">栗子坐在進度條上（寬）</string><string name="n_small">栗子在上面（小）</string><string name="n_sit_small">栗子坐在進度條上（小）</string>
+    <string name="d_wide">看今天喝了多少，按一下就記一杯</string><string name="d_sit">栗子小小隻，數字和按鈕最清楚</string><string name="d_small">小巧版，栗子在數字上面</string><string name="d_sit_small">小巧版，栗子坐在進度條右端</string>
     <color name="sky">#FBF0DA</color><color name="card">#FBEFD6</color><color name="ink">#432A12</color><color name="soft">#765330</color><color name="main">#A85B24</color><color name="on">#FFFFFF</color><color name="fill">#5FA9CB</color><color name="track">#DCCBA6</color><color name="iconbg">#F3D9A8</color>
     <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar"><item name="android:windowBackground">@color/sky</item><item name="android:statusBarColor">@color/sky</item><item name="android:navigationBarColor">@color/sky</item><item name="android:colorAccent">@color/main</item><item name="android:windowLightStatusBar">true</item></style>
 </resources>

@@ -4,6 +4,7 @@ import android.app.WallpaperColors;
 import android.app.WallpaperManager;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
+import android.appwidget.AppWidgetProviderInfo;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -18,14 +19,16 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.json.JSONObject;
 
-/** 主畫面小工具：看進度、按一下記一杯。 */
+/** 主畫面小工具：看進度、按一下記一杯。四種可以挑：甲（栗子在旁邊）和丙（坐在進度條上），各有寬版和小版。 */
 public class Widget extends AppWidgetProvider {
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { Events.refresh(c); }
     @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { m.updateAppWidget(id, view(c, m, id)); }
 
-    private static int[] ids(Context c) { return AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c, Widget.class)); }
-    static boolean any(Context c) { return ids(c).length > 0; }
-    static void all(Context c) { AppWidgetManager m = AppWidgetManager.getInstance(c); for (int id : ids(c)) m.updateAppWidget(id, view(c, m, id)); }
+    private static final Class<?>[] KINDS = {Widget.class, WidgetSit.class, WidgetSmall.class, WidgetSitSmall.class};
+    private static int[] ids(Context c, Class<?> k) { return AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c, k)); }
+    static boolean any(Context c) { for (Class<?> k : KINDS) if (ids(c, k).length > 0) return true; return false; }
+    static void all(Context c) { AppWidgetManager m = AppWidgetManager.getInstance(c); for (Class<?> k : KINDS) for (int id : ids(c, k)) m.updateAppWidget(id, view(c, m, id)); }
+    private static boolean sits(AppWidgetManager m, int id) { AppWidgetProviderInfo i = m.getAppWidgetInfo(id); return i != null && i.provider.getClassName().contains("Sit"); }
 
     /** 一種配色：底、字、淡字、按鈕、按鈕字、進度條兩色；shadow 表示字要有陰影。 */
     private static final class Look {
@@ -60,22 +63,27 @@ public class Widget extends AppWidgetProvider {
         JSONObject s = Store.read(c);
         Look k = look(c, s, now, z);
         boolean q = k != null && k.shadow;
-        int mini = q ? R.layout.w_mini_clear : R.layout.w_mini, row = q ? R.layout.w_row_clear : R.layout.w_row, small = q ? R.layout.w_small_clear : R.layout.w_small, mid = q ? R.layout.w_mid_clear : R.layout.w_mid, wide = q ? R.layout.w_wide_clear : R.layout.w_wide;
+        boolean sit = sits(m, id);
+        int mini = q ? R.layout.w_mini_clear : R.layout.w_mini, row = q ? R.layout.w_row_clear : R.layout.w_row;
+        int small = sit ? (q ? R.layout.w_sit_small_clear : R.layout.w_sit_small) : q ? R.layout.w_small_clear : R.layout.w_small;
+        int mid = sit ? (q ? R.layout.w_sit_mid_clear : R.layout.w_sit_mid) : q ? R.layout.w_mid_clear : R.layout.w_mid;
+        int wide = sit ? (q ? R.layout.w_sit_clear : R.layout.w_sit) : q ? R.layout.w_wide_clear : R.layout.w_wide;
+        // left：0 不寫、1「目標 2000，還差 750」、2「/ 2000 ml」
         if (Build.VERSION.SDK_INT >= 31) {
             Map<SizeF, RemoteViews> v = new LinkedHashMap<>();
-            v.put(new SizeF(100, 40), fill(c, s, k, now, z, mini, true, false));
-            v.put(new SizeF(230, 40), fill(c, s, k, now, z, row, false, false));
-            v.put(new SizeF(100, 130), fill(c, s, k, now, z, small, false, false));
-            v.put(new SizeF(230, 115), fill(c, s, k, now, z, mid, false, false));
-            v.put(new SizeF(230, 155), fill(c, s, k, now, z, wide, false, true));
+            v.put(new SizeF(100, 40), fill(c, s, k, now, z, mini, true, 0));
+            v.put(new SizeF(230, 40), fill(c, s, k, now, z, row, false, 0));
+            v.put(new SizeF(100, 138), fill(c, s, k, now, z, small, false, sit ? 2 : 0));
+            v.put(new SizeF(230, 115), fill(c, s, k, now, z, mid, false, 0));
+            v.put(new SizeF(230, sit ? 165 : 150), fill(c, s, k, now, z, wide, false, 1));
             return new RemoteViews(v);
         }
         Bundle o = m.getAppWidgetOptions(id);
-        int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250), h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110), l = w >= 230 ? (h >= 155 ? wide : h >= 115 ? mid : row) : h >= 130 ? small : mini;
-        return fill(c, s, k, now, z, l, l == mini, l == wide);
+        int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250), h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110), l = w >= 230 ? (h >= 165 ? wide : h >= 115 ? mid : row) : h >= 138 ? small : mini;
+        return fill(c, s, k, now, z, l, l == mini, l == wide ? 1 : l == small && sit ? 2 : 0);
     }
 
-    private static RemoteViews fill(Context c, JSONObject s, Look k, long now, ZoneId z, int layout, boolean mini, boolean wide) {
+    private static RemoteViews fill(Context c, JSONObject s, Look k, long now, ZoneId z, int layout, boolean mini, int left) {
         LocalDate d = Logic.at(now, z).toLocalDate();
         JSONObject p = Logic.preset(s);
         int ml = Logic.total(s, d, z), goal = Math.max(1, Logic.goal(s, d));
@@ -89,14 +97,15 @@ public class Widget extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.add, Events.broadcast(c, new Intent(Events.DRINK), 21));
         v.setOnClickPendingIntent(R.id.root, Events.open(c));
         if (!mini) { v.setImageViewResource(R.id.kuri, pic); v.setProgressBar(R.id.bar, goal, Math.min(ml, goal), false); }
-        if (wide) v.setTextViewText(R.id.left, met ? "達標了，瓜子收好了" : "目標 " + goal + "，還差 " + (goal - ml));
+        if (left == 2) v.setTextViewText(R.id.left, "/ " + goal + " ml");
+        if (left == 1) v.setTextViewText(R.id.left, met ? "達標了，瓜子收好了" : "目標 " + goal + "，還差 " + (goal - ml));
         // 每次都把顏色寫滿：桌面會重複使用同一塊畫面，換樣式時舊顏色才不會留下來
         v.setInt(R.id.root, "setBackgroundResource", k == null ? R.drawable.card : k.ground);
         v.setInt(R.id.add, "setBackgroundResource", k == null ? R.drawable.pill : k.pill);
         color(c, v, R.id.total, k == null ? 0 : k.ink, R.color.ink);
-        color(c, v, R.id.ml, k == null ? 0 : k.soft, R.color.soft);
+        if (left != 2) color(c, v, R.id.ml, k == null ? 0 : k.soft, R.color.soft);
         color(c, v, R.id.add, k == null ? 0 : k.on, R.color.on);
-        if (wide) color(c, v, R.id.left, k == null ? 0 : k.soft, R.color.soft);
+        if (left > 0) color(c, v, R.id.left, k == null ? 0 : k.soft, R.color.soft);
         if (!mini && Build.VERSION.SDK_INT >= 31) {
             if (k == null) { v.setColorStateList(R.id.bar, "setProgressTintList", R.color.fill); v.setColorStateList(R.id.bar, "setProgressBackgroundTintList", R.color.track); }
             else { v.setColorStateList(R.id.bar, "setProgressTintList", ColorStateList.valueOf(k.fill)); v.setColorStateList(R.id.bar, "setProgressBackgroundTintList", ColorStateList.valueOf(k.track)); }
