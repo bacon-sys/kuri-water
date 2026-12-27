@@ -74,7 +74,7 @@ T('換回透明', style('widget', 'clear', '^透明$', '12-clear-set'), state().
 T('透明加深色字', style('ink', 'dark', '^深色字$', '12-dark-set'), state().get('look')); widgets('12-w-dark')
 setclock(dt.datetime(2026, 12, 28, 11, 5)); sh(f'am start -W -n {P}/.MainActivity'); time.sleep(3); tap('^今天$')
 # 挑小工具的畫面
-sh('input keyevent 3'); time.sleep(2); sh('input swipe 540 900 540 900 1500'); tap('^Widgets$', 3); time.sleep(2); tap('栗子喝水', 4); time.sleep(2); shot('19-picker'); sh('input swipe 540 1700 540 700 300'); time.sleep(1); shot('20-picker2'); sh('input keyevent 3'); sh(f'am start -W -n {P}/.MainActivity'); time.sleep(3); tap('^今天$')
+sh('input keyevent 3'); time.sleep(2); sh('input swipe 540 900 540 900 1500'); tap('^Widgets$', 3); time.sleep(2); [(sh('input swipe 540 2000 540 500 150'), time.sleep(.5)) for _ in range(7)]; T('挑選頁有栗子喝水', tap('栗子喝水', 3)); time.sleep(2); shot('19-picker'); sh('input swipe 540 1700 540 700 300'); time.sleep(1); shot('20-picker2'); sh('input keyevent 3'); sh(f'am start -W -n {P}/.MainActivity'); time.sleep(3); tap('^今天$')
 # 自己新增飲料
 tap('編輯'); T('選單裡有自己新增', tap('自己新增')); shot('12-new'); T('空名稱擋下', tap('^儲存$') and find('請填飲料名稱', 3)); tap('例如|^名稱$'); sh('input text Soy'); sh('input keyevent 4'); time.sleep(1); tap('手搖杯'); shot('12-new2')
 T('存好回到選單', tap('^儲存$') and find('固定這杯', 4)); shot('12-new3'); T('固定新飲料', tap('固定這杯') and state().get('now', {}).get('name') == 'Soy', state().get('now')); c = state().get('custom'); T('容器存好', c and c[0]['v'] == 'togo', c)

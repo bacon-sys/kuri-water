@@ -66,6 +66,7 @@ public class Widget extends AppWidgetProvider {
         boolean sit = sits(m, id);
         int mini = q ? R.layout.w_mini_clear : R.layout.w_mini, row = q ? R.layout.w_row_clear : R.layout.w_row;
         int small = sit ? (q ? R.layout.w_sit_small_clear : R.layout.w_sit_small) : q ? R.layout.w_small_clear : R.layout.w_small;
+        int low = q ? R.layout.w_low_clear : R.layout.w_low;
         int mid = sit ? (q ? R.layout.w_sit_mid_clear : R.layout.w_sit_mid) : q ? R.layout.w_mid_clear : R.layout.w_mid;
         int wide = sit ? (q ? R.layout.w_sit_clear : R.layout.w_sit) : q ? R.layout.w_wide_clear : R.layout.w_wide;
         // left：0 不寫、1「目標 2000，還差 750」、2「/ 2000 ml」
@@ -73,13 +74,14 @@ public class Widget extends AppWidgetProvider {
             Map<SizeF, RemoteViews> v = new LinkedHashMap<>();
             v.put(new SizeF(100, 40), fill(c, s, k, now, z, mini, true, 0));
             v.put(new SizeF(230, 40), fill(c, s, k, now, z, row, false, 0));
-            v.put(new SizeF(100, 138), fill(c, s, k, now, z, small, false, sit ? 2 : 0));
+            if (!sit) v.put(new SizeF(100, 130), fill(c, s, k, now, z, low, false, 0));
+            v.put(new SizeF(100, sit ? 138 : 166), fill(c, s, k, now, z, small, false, sit ? 2 : 0));
             v.put(new SizeF(230, 115), fill(c, s, k, now, z, mid, false, 0));
             v.put(new SizeF(230, sit ? 165 : 150), fill(c, s, k, now, z, wide, false, 1));
             return new RemoteViews(v);
         }
         Bundle o = m.getAppWidgetOptions(id);
-        int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250), h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110), l = w >= 230 ? (h >= 165 ? wide : h >= 115 ? mid : row) : h >= 138 ? small : mini;
+        int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250), h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110), l = w >= 230 ? (h >= 165 ? wide : h >= 115 ? mid : row) : h >= (sit ? 138 : 166) ? small : !sit && h >= 130 ? low : mini;
         return fill(c, s, k, now, z, l, l == mini, l == wide ? 1 : l == small && sit ? 2 : 0);
     }
 

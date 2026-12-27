@@ -24,9 +24,10 @@ LAYOUTS = {
     'wide': root('horizontal', 12, kuri('0dp', '118dp', layout_weight=0.52) + column(total(34) + left(14, top=2) + bar(6) + button('44dp', 17, 9), layout_marginStart='12dp')),
     'mid': root('horizontal', 10, kuri('0dp', '80dp', layout_weight=0.4) + column(total(28) + bar(3) + button('40dp', 17, 7), layout_marginStart='10dp')),
     'small': root('vertical', 10, kuri(M, '0dp', layout_weight=1, paddingTop='8dp') + total(26, w=M, gravity='center_horizontal') + bar(4) + button('42dp', 15, 7)),
+    'low': root('vertical', 8, kuri(M, '0dp', layout_weight=1) + total(21, w=M, gravity='center_horizontal') + bar(2) + button('36dp', 15, 5)),
     # 丙：坐在進度條上
     'sit': root('vertical', 14, perch(total(36) + left(14, top=2), 68, 77, 12) + button('46dp', 17, 9)),
-    'sit_mid': root('vertical', 10, perch(total(28), 45, 51, 12) + button('38dp', 16, 6)),
+    'sit_mid': root('vertical', 10, perch(total(27), 41, 46, 12) + button('38dp', 16, 6)),
     'sit_small': root('vertical', 11, perch(total(30, ml=False) + left(13, '/ 2000 ml', 1), 58, 66, 2) + button('42dp', 15, 8)),
     # 拉得很矮時，兩種共用
     'row': root('horizontal', 8, kuri('46dp', M) + column(total(24) + bar(4), layout_marginStart='8dp', layout_marginEnd='10dp') + button('44dp', 16, w=W)),
