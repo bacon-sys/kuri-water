@@ -73,6 +73,19 @@ T('換成卡片', style('widget', 'card', '^卡片$', '12-card-set'), state().ge
 T('換回透明', style('widget', 'clear', '^透明$', '12-clear-set'), state().get('look')); widgets('12-w-clear')
 T('透明加深色字', style('ink', 'dark', '^深色字$', '12-dark-set'), state().get('look')); widgets('12-w-dark')
 setclock(dt.datetime(2026, 12, 28, 11, 5)); sh(f'am start -W -n {P}/.MainActivity'); time.sleep(3); tap('^今天$')
+# 裝扮：先給足夠的達標天數，再從成就頁點選，小工具要跟著換
+sh('am force-stop ' + P); d = state(); d['entries'] = [{'id': f'f{i}', 't': int(dt.datetime(2026, 10, 1, 4).timestamp() * 1000) + i * 86400000, 'k': 'water', 'ml': 2100, 'p': 100} for i in range(55)] + d['entries']; json.dump(d, open('/tmp/state.json', 'w'))
+sp.run(['adb', 'push', '/tmp/state.json', '/data/local/tmp/s.json']); sh(f'cat /data/local/tmp/s.json > /data/data/{P}/files/state.json'); sh(f'am start -W -n {P}/.MainActivity'); time.sleep(3); tap('^成就$')
+def pick(t):
+    for _ in range(10):
+        p = find('^' + t, 1)
+        if p and 350 < p[1] < 1900: sh(f'input tap {p[0]} {p[1]}'); time.sleep(1.2); return
+        sh('input swipe 500 1500 500 1050 400'); time.sleep(.6)
+def dress(w, d, n):
+    sh(f'am start -W -n {P}/.MainActivity'); time.sleep(2); sh('input swipe 500 700 500 2000 200'); sh('input swipe 500 700 500 2000 200'); time.sleep(1); pick(w); pick(d); l = state().get('look', {}); sh('am force-stop t.host; am start -W -n t.host/.Main --ez dress true'); time.sleep(4); shot('21-' + n); return l
+l = dress('紅圍巾', '小盆栽', 'scarf'); T('圍巾＋盆栽', l.get('wear') == 'scarf' and l.get('decor') == 'plant', l); l = dress('墨鏡', '木滾輪', 'shades'); T('墨鏡＋滾輪', l.get('wear') == 'shades' and l.get('decor') == 'wheel', l)
+l = dress('毛線帽', '小木屋', 'hat'); T('毛線帽＋小木屋', l.get('wear') == 'hat' and l.get('decor') == 'hut', l); l = dress('毛線帽', '暖光燈籠', 'lantern'); T('再點一次脫下、換燈籠', l.get('wear') == '' and l.get('decor') == 'lantern', l)
+sh('am force-stop t.host'); sh(f'am start -W -n {P}/.MainActivity'); time.sleep(3); tap('^今天$')
 # 挑小工具的畫面
 sh('input keyevent 3'); time.sleep(2); sh('input swipe 540 900 540 900 1500'); tap('^Widgets$', 3); time.sleep(2); [(sh('input swipe 540 2000 540 500 150'), time.sleep(.5)) for _ in range(7)]; T('挑選頁有栗子喝水', tap('栗子喝水', 3)); time.sleep(2); shot('19-picker'); sh('input swipe 540 1700 540 700 300'); time.sleep(1); shot('20-picker2'); sh('input keyevent 3'); sh(f'am start -W -n {P}/.MainActivity'); time.sleep(3); tap('^今天$')
 # 自己新增飲料

@@ -211,6 +211,8 @@ function scene(cv,front,w,h,tod,decor,floor){
  if(tod==='night')for(const g of[c,f]){g.save();if(g===f)g.globalCompositeOperation='source-atop';g.fillStyle='rgba(24,28,58,.34)';g.fillRect(0,floor-32,w,h);g.restore();}
 }
 function pile(cv,n,w,h){const c=open2d(cv,w,h),m=Math.min(n,120);c.random=rng(5);for(let i=0;i<m;i++){const row=Math.floor(i/14),x=16+(i%14)*(w-32)/13+(c.random()-.5)*9,y=h-13-row*13+(c.random()-.5)*5;seed(c,x,y,1.05,(c.random()-.5)*2.6);}}
-function icon(cv){const c=open2d(cv,cv.clientWidth||64,cv.clientHeight||64),k=(cv.clientWidth||64)/150;c.scale(k,k);c.translate(75,90);head(c,{pose:0},1,true,false);}
-self.Kuri={draw,scene,pile,icon,DECOR,preview(cv,id,w,h){const c=open2d(cv,w,h);if(DECOR[id]){c.save();c.translate(w/2,h-6);c.scale(.62,.62);DECOR[id](c,0,0);c.restore();}else{c.save();c.translate(w/2,h*.62);c.scale(.5,.5);head(c,{pose:0,[id]:true},1,true,false);if(id==='scarf'){c.translate(0,112);c.scale(1,1);scarf(c);}c.restore();}}};
+function icon(cv,d={}){const c=open2d(cv,cv.clientWidth||64,cv.clientHeight||64),k=(cv.clientWidth||64)/150;c.scale(k,k);c.translate(75,90);if(d.hat){c.translate(0,14);c.scale(.86,.86);}head(c,{pose:0,...d},1,true,false);}
+// 小工具圖檔用：擺飾單獨一張，125 單位見方，腳在底部中央
+function prop(cv,id){const c=open2d(cv,125,125);c.translate(62.5,124);if(id==='lantern')c.scale(.84,.84);DECOR[id](c,0,0);}
+self.Kuri={draw,scene,pile,icon,prop,DECOR,preview(cv,id,w,h){const c=open2d(cv,w,h);if(DECOR[id]){c.save();c.translate(w/2,h-6);c.scale(.62,.62);DECOR[id](c,0,0);c.restore();}else{c.save();c.translate(w/2,h*.62);c.scale(.5,.5);head(c,{pose:0,[id]:true},1,true,false);if(id==='scarf'){c.translate(0,112);c.scale(1,1);scarf(c);}c.restore();}}};
 })();

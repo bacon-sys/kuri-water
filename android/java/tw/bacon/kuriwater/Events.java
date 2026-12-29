@@ -98,7 +98,7 @@ public class Events extends BroadcastReceiver {
         String[] says = ml == 0 ? new String[] {"第一杯，等你一起", "先喝一口，再開始忙"} : ml * 4 >= goal * 3 ? new String[] {"快到了，再喝一點點", "差一點就有瓜子了"} : new String[] {"休息一下，喝口水", "口渴前先喝一口", "我端著水瓶等你"};
         String text = ml >= goal ? "今天喝了 " + ml + " ml" : "今天 " + ml + " ml，還差 " + (goal - ml) + " ml";
         Notification n = note(c, "remind", says[(int) (now / 60000 % says.length)], text)
-            .setLargeIcon(BitmapFactory.decodeResource(c.getResources(), R.drawable.k_head))
+            .setLargeIcon(BitmapFactory.decodeResource(c.getResources(), Widget.face(s)))
             .addAction(new Notification.Action.Builder(null, "喝了" + p.optString("name") + " " + p.optInt("ml") + " ml", broadcast(c, new Intent(DRINK).putExtra("note", true), 11)).build())
             .addAction(new Notification.Action.Builder(null, "20 分鐘後", broadcast(c, new Intent(LATER), 12)).build())
             .setTimeoutAfter(3 * 3600000L).build();
@@ -111,7 +111,7 @@ public class Events extends BroadcastReceiver {
         JSONObject s = Store.read(c), p = Logic.preset(s);
         int ml = Logic.total(s, d, z), goal = Logic.goal(s, d);
         Notification n = note(c, "done", "記下了：" + p.optString("name") + " " + p.optInt("ml") + " ml", ml >= goal ? "今天 " + ml + " ml，達標了！" : "今天 " + ml + " ml，還差 " + (goal - ml) + " ml")
-            .setLargeIcon(BitmapFactory.decodeResource(c.getResources(), R.drawable.k_head)).addAction(new Notification.Action.Builder(null, "復原", broadcast(c, new Intent(UNDO).putExtra("id", id), 13)).build()).setTimeoutAfter(10000).build();
+            .setLargeIcon(BitmapFactory.decodeResource(c.getResources(), Widget.face(s))).addAction(new Notification.Action.Builder(null, "復原", broadcast(c, new Intent(UNDO).putExtra("id", id), 13)).build()).setTimeoutAfter(10000).build();
         c.getSystemService(NotificationManager.class).notify(NOTE, n);
     }
 }

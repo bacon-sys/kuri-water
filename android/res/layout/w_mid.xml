@@ -2,11 +2,16 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/card" android:clipToOutline="true" android:padding="10dp">
 <ImageView android:id="@+id/kuri" android:layout_width="0dp" android:layout_height="80dp" android:scaleType="fitCenter" android:src="@drawable/k_sit" android:contentDescription="栗子" android:layout_weight="0.4"/>
 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="10dp">
+<FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_gravity="bottom">
 <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="true">
 <TextView android:id="@+id/total" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textColor="@color/ink" android:textSize="28sp" android:includeFontPadding="false" android:maxLines="1"/>
 <TextView android:id="@+id/ml" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ml" android:textColor="@color/soft" android:textSize="14sp" android:includeFontPadding="false" android:maxLines="1" android:layout_marginStart="4dp"/>
 </LinearLayout>
 <ProgressBar android:id="@+id/bar" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="10dp" android:layout_marginTop="3dp" android:progressDrawable="@drawable/bar" android:max="2000" android:progress="0"/>
+</LinearLayout>
+<ImageView android:id="@+id/decor" android:layout_width="36dp" android:layout_height="36dp" android:layout_gravity="bottom|end" android:scaleType="fitEnd" android:visibility="gone" android:contentDescription="栗子的擺飾" android:layout_marginEnd="6dp" android:layout_marginBottom="8dp"/>
+</FrameLayout>
 <TextView android:id="@+id/add" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginTop="7dp" android:background="@drawable/pill" android:gravity="center" android:text="＋ 水 500 ml" android:textColor="@color/on" android:textSize="17sp" android:maxLines="1" android:ellipsize="end" android:paddingStart="10dp" android:paddingEnd="10dp"/>
 </LinearLayout>
 </LinearLayout>

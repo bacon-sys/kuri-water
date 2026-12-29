@@ -12,6 +12,7 @@ import android.content.res.ColorStateList;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.SizeF;
+import android.view.View;
 import android.widget.RemoteViews;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -90,7 +91,8 @@ public class Widget extends AppWidgetProvider {
         JSONObject p = Logic.preset(s);
         int ml = Logic.total(s, d, z), goal = Math.max(1, Logic.goal(s, d));
         boolean met = ml >= goal, fresh = now - Logic.lastDrink(s, now) < 120000;
-        int pic = fresh ? (met ? R.drawable.k_happy : R.drawable.k_sip) : Logic.asleep(now, z) ? R.drawable.k_sleep : met ? R.drawable.k_happy : ml == 0 ? R.drawable.k_wave : R.drawable.k_sit;
+        String wear = worn(s, "wear");
+        int pose = fresh ? (met ? 1 : 2) : Logic.asleep(now, z) ? 3 : met ? 1 : ml == 0 ? 4 : 0, pic = PICS["scarf".equals(wear) ? 1 : "shades".equals(wear) ? 2 : "hat".equals(wear) ? 3 : 0][pose], prop = prop(worn(s, "decor"));
         RemoteViews v = new RemoteViews(c.getPackageName(), layout);
         String cup = p.optString("name") + " " + p.optInt("ml") + " ml";
         v.setTextViewText(R.id.total, String.valueOf(ml));
@@ -98,7 +100,7 @@ public class Widget extends AppWidgetProvider {
         v.setContentDescription(R.id.add, "喝一杯，記錄" + cup);
         v.setOnClickPendingIntent(R.id.add, Events.broadcast(c, new Intent(Events.DRINK), 21));
         v.setOnClickPendingIntent(R.id.root, Events.open(c));
-        if (!mini) { v.setImageViewResource(R.id.kuri, pic); v.setProgressBar(R.id.bar, goal, Math.min(ml, goal), false); }
+        if (!mini) { v.setImageViewResource(R.id.kuri, pic); v.setViewVisibility(R.id.decor, prop == 0 ? View.GONE : View.VISIBLE); if (prop != 0) v.setImageViewResource(R.id.decor, prop); v.setProgressBar(R.id.bar, goal, Math.min(ml, goal), false); }
         if (left == 2) v.setTextViewText(R.id.left, "/ " + goal + " ml");
         if (left == 1) v.setTextViewText(R.id.left, met ? "達標了，瓜子收好了" : "目標 " + goal + "，還差 " + (goal - ml));
         // 每次都把顏色寫滿：桌面會重複使用同一塊畫面，換樣式時舊顏色才不會留下來
@@ -114,6 +116,18 @@ public class Widget extends AppWidgetProvider {
         }
         return v;
     }
+
+    // 一列一種裝扮（沒有、圍巾、墨鏡、毛線帽），一欄一種姿勢（坐著、開心、喝水、睡覺、招手）
+    private static final int[][] PICS = {
+        {R.drawable.k_sit, R.drawable.k_happy, R.drawable.k_sip, R.drawable.k_sleep, R.drawable.k_wave},
+        {R.drawable.k_sit_scarf, R.drawable.k_happy_scarf, R.drawable.k_sip_scarf, R.drawable.k_sleep_scarf, R.drawable.k_wave_scarf},
+        {R.drawable.k_sit_shades, R.drawable.k_happy_shades, R.drawable.k_sip_shades, R.drawable.k_sleep_shades, R.drawable.k_wave_shades},
+        {R.drawable.k_sit_hat, R.drawable.k_happy_hat, R.drawable.k_sip_hat, R.drawable.k_sleep_hat, R.drawable.k_wave_hat},
+    };
+    private static String worn(JSONObject s, String what) { JSONObject l = s.optJSONObject("look"); return l == null ? "" : l.optString(what); }
+    private static int prop(String d) { switch (d) { case "plant": return R.drawable.d_plant; case "lantern": return R.drawable.d_lantern; case "wheel": return R.drawable.d_wheel; case "hut": return R.drawable.d_hut; default: return 0; } }
+    /** 通知上的大頭照，也戴同樣的帽子或墨鏡。 */
+    static int face(JSONObject s) { String w = worn(s, "wear"); return "hat".equals(w) ? R.drawable.k_head_hat : "shades".equals(w) ? R.drawable.k_head_shades : R.drawable.k_head; }
 
     private static void color(Context c, RemoteViews v, int id, int color, int res) {
         if (color != 0) v.setTextColor(id, color); else if (Build.VERSION.SDK_INT >= 31) v.setColor(id, "setTextColor", res); else v.setTextColor(id, c.getColor(res));
