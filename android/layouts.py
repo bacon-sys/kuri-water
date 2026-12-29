@@ -19,7 +19,7 @@ def root(o, pad, inner): return f'<LinearLayout {NS} android:id="@+id/root" {siz
 # 擺飾（盆栽、燈籠、滾輪、小木屋）：沒選就不顯示
 def decor(s, gravity, **k): return f'<ImageView android:id="@+id/decor" {size(f"{s}dp", f"{s}dp", layout_gravity=gravity, scaleType="fitEnd", visibility="gone", contentDescription="栗子的擺飾", **k)}/>'
 # 甲：擺飾站在進度條右端
-def shelf(words, top, s): return f'<FrameLayout {size(M, W)}><LinearLayout {size(M, W, orientation="vertical", layout_gravity="bottom")}>{words}{bar(top)}</LinearLayout>{decor(s, "bottom|end", layout_marginEnd="6dp", layout_marginBottom="8dp")}</FrameLayout>'
+def shelf(words, top, s): return f'<FrameLayout {size(M, W)}><LinearLayout {size(M, W, orientation="vertical", layout_gravity="bottom")}>{words}{bar(top)}</LinearLayout>{decor(s, "bottom|end", layout_marginEnd="0dp", layout_marginBottom="8dp")}</FrameLayout>'
 # 甲的小版：栗子在數字上面，擺飾在牠左邊
 def nook(s, **k): return f'<FrameLayout {size(M, "0dp", layout_weight=1)}>{decor(s, "bottom|start")}{kuri(M, M, **k)}</FrameLayout>'
 # 栗子坐在進度條右端：牠畫在最上層，腳剛好踩在條上
